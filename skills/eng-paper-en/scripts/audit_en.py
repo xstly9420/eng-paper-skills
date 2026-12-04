@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""
-Zero-dependency English manuscript auditor (v2) for eng-paper-en.
-Supports .tex (with external .bib auto-detection or --bib), .md, and .docx
-across EN-Robotics and EN-Mechanics tracks.
+r"""
+Zero-dependency English manuscript auditor (v3) for eng-paper-en.
+Supports single-file or multi-file (\input / \include) .tex projects with
+external .bib auto-detection, plus .md and .docx across EN-Robotics / EN-Mechanics.
 """
 import argparse
 import json
@@ -31,7 +31,8 @@ VENUE_BASELINES = {
     },
 }
 
-AI_CLICHES = [
+# Hard AI clichés (FAIL) vs mild stylistic warnings (WARN)
+AI_CLICHES_HARD = [
     r"\bdelve into\b",
     r"\bshed light on\b",
     r"\bpave the way\b",
@@ -40,13 +41,16 @@ AI_CLICHES = [
     r"\bgame[- ]changing\b",
     r"\bplethora of\b",
     r"\bmyriad of\b",
+    r"\btapestry\b",
+    r"\btestament to\b",
+]
+
+AI_CLICHES_MILD = [
     r"\bmultifaceted\b",
     r"\bit is worth noting\b",
     r"\bseamlessly\b",
     r"\bholistic\b",
     r"\bsynergy\b",
-    r"\btapestry\b",
-    r"\btestament to\b",
     r"\bunderscores?\b",
     r"\bcrucial role\b",
 ]
@@ -86,27 +90,84 @@ def read_docx(path: Path) -> str:
     return "\n".join(paras)
 
 
+def strip_tex_comments(txt: str) -> str:
+    return re.sub(r"(?<!\\)(?<!\d)%.*", "", txt)
+
+
+def expand_tex_inputs(path: Path, root_dir: Path, depth: int = 0, visited: set | None = None) -> str:
+    if visited is None:
+        visited = set()
+    rp = path.resolve()
+    if depth > 5 or rp in visited or not path.exists():
+        return ""
+    visited.add(rp)
+    raw = strip_tex_comments(path.read_text(encoding="utf-8", errors="ignore"))
+
+    def repl(m):
+        target = m.group(1).strip()
+        if not target.endswith(".tex"):
+            target_tex = f"{target}.tex"
+        else:
+            target_tex = target
+        cand = path.parent / target_tex
+        if not cand.exists():
+            cand = root_dir / target_tex
+        if cand.exists():
+            return "\n" + expand_tex_inputs(cand, root_dir, depth + 1, visited) + "\n"
+        return m.group(0)
+
+    return re.sub(r"\\(?:input|include)\{([^}]+)\}", repl, raw)
+
+
 def load_text(path: Path) -> str:
-    if path.suffix.lower() == ".docx":
+    ext = path.suffix.lower()
+    if ext == ".docx":
         return read_docx(path)
+    if ext == ".tex":
+        return expand_tex_inputs(path, path.parent)
     return path.read_text(encoding="utf-8", errors="ignore")
 
 
+def extract_balanced_braces(txt: str, open_brace_idx: int) -> tuple[str, int]:
+    """Return (content_inside_braces, index_after_closing_brace)."""
+    if open_brace_idx >= len(txt) or txt[open_brace_idx] != "{":
+        return "", open_brace_idx
+    depth = 0
+    i = open_brace_idx
+    start = open_brace_idx + 1
+    while i < len(txt):
+        ch = txt[i]
+        if ch == "\\" and i + 1 < len(txt):
+            i += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return txt[start:i], i + 1
+        i += 1
+    return txt[start:], len(txt)
+
+
 def strip_latex_noise(txt: str) -> str:
-    txt = re.sub(r"(?<!\\)(?<!\d)%.*", "", txt)
     txt = txt.replace(r"\%", "%")
-    txt = re.sub(r"\\(?:cite|citep|citet|ref|cref|autoref|eqref|label)\{[^}]*\}", " [REF] ", txt)
-    txt = re.sub(r"\\(?:textbf|textit|emph|mathrm|text)\{([^}]*)\}", r"\1", txt)
-    return txt
+    txt = re.sub(r"\\(?:cite|citep|citet|ref|cref|Cref|autoref|eqref|figref|tabref|Figref|Tabref|fref|tref|label)\{[^}]*\}", " [REF] ", txt)
+    # Iteratively unwrap formatting commands like \textbf{...}, \rev{...}
+    for _ in range(3):
+        txt = re.sub(r"\\[a-zA-Z]+\{([^{}]*)\}", r"\1", txt)
+    txt = re.sub(r"\\[a-zA-Z]+\*?", " ", txt)
+    txt = txt.replace("{", " ").replace("}", " ")
+    return re.sub(r"\s+", " ", txt).strip()
 
 
 def extract_title(raw: str, ext: str) -> str:
     if ext == ".tex":
-        m = re.search(r"\\title\*?(?:\[[^\]]*\])?\{(.*?)\}", raw, re.S)
+        m = re.search(r"\\title\*?(?:\[[^\]]*\])?\s*\{", raw)
         if m:
-            t = re.sub(r"\\[a-zA-Z]+\{([^}]*)\}", r"\1", m.group(1))
-            t = re.sub(r"\\(?:LARGE|Large|large|bf|bfseries)\b", "", t)
-            return re.sub(r"\s+", " ", t).strip()
+            content, _ = extract_balanced_braces(raw, m.end() - 1)
+            t = strip_latex_noise(content.replace("\\\\", " "))
+            return t
     for ln in raw.splitlines():
         s = ln.strip()
         if not s:
@@ -122,7 +183,11 @@ def extract_abstract(raw: str, ext: str) -> str:
     if ext == ".tex":
         m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", raw, re.S)
         if m:
-            return re.sub(r"\s+", " ", strip_latex_noise(m.group(1))).strip()
+            return strip_latex_noise(m.group(1))
+        m2 = re.search(r"\\abstract\s*\{", raw)
+        if m2:
+            content, _ = extract_balanced_braces(raw, m2.end() - 1)
+            return strip_latex_noise(content)
     m = re.search(
         r"(?:^|\n)#*\s*Abstract\s*[:.\-—]?\s*\n?(.*?)(?=\n\s*(?:#+ |\*\*)?(?:Keywords|Index Terms|1\.|I\.|Introduction))",
         raw,
@@ -150,12 +215,12 @@ def extract_introduction(raw: str, ext: str) -> str:
 def extract_conclusion(raw: str, ext: str) -> str:
     if ext == ".tex":
         m = re.search(
-            r"\\section\*?\{Conclusions?\}(.*?)(?=\\section|\\begin\{thebibliography\}|\\bibliography|\\end\{document\})",
+            r"\\section\*?\{Conclusions?(?:\s+and\s+Future\s+Work)?\}(.*?)(?=\\section|\\begin\{thebibliography\}|\\bibliography|\\end\{document\})",
             raw,
             re.S | re.I,
         )
         if m:
-            return re.sub(r"\s+", " ", strip_latex_noise(m.group(1))).strip()
+            return strip_latex_noise(m.group(1))
     m = re.search(
         r"(?:^|\n)#+\s*(?:[\dIVX]+\.?\s*)?Conclusions?\s*\n(.*?)(?=\n#+\s*(?:Acknowledgments?|References|Appendix)|$)",
         raw,
@@ -213,7 +278,13 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
             if p:
                 bib_names.append(p)
         if bib_names:
-            existing = [doc_path.parent / bn for bn in bib_names if (doc_path.parent / bn).exists()]
+            existing = []
+            for bn in bib_names:
+                cands = [doc_path.parent / bn] + list(doc_path.parent.rglob(Path(bn).name))
+                for c in cands:
+                    if c.exists() and c not in existing:
+                        existing.append(c)
+                        break
             if existing:
                 cnt, rec = parse_bib_files(existing)
                 return cnt, rec, "auto-bib:" + ",".join(bp.name for bp in existing)
@@ -236,27 +307,31 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
 
 
 def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[str]]:
-    """Return (orphan_warnings, terse_caption_warnings)."""
     orphans = []
     terse = []
 
     if ext == ".tex":
-        # Check LaTeX figure/table environments with \label{...}
+        ref_macros = r"(?:ref|cref|Cref|autoref|eqref|figref|tabref|Figref|Tabref|fref|tref)"
         for env in ["figure", "table"]:
             for m in re.finditer(rf"\\begin\{{{env}\*?\}}(.*?)\\end\{{{env}\*?\}}", raw, re.S):
                 blk = m.group(1)
-                cap_m = re.search(r"\\caption(?:\[[^\]]*\])?\{(.*?)\}", blk, re.S)
-                if cap_m and env == "figure":
-                    cap_txt = re.sub(r"\\[a-zA-Z]+\{[^}]*\}", "", cap_m.group(1)).strip()
-                    if len(cap_txt.split()) < 6:
+                # Balanced-brace extraction for all \caption{...} inside block
+                for cm in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\s*\{", blk):
+                    cap_raw, _ = extract_balanced_braces(blk, cm.end() - 1)
+                    cap_txt = strip_latex_noise(cap_raw)
+                    if env == "figure" and len(cap_txt.split()) < 6:
                         terse.append(cap_txt[:50])
-                lbl_m = re.search(r"\\label\{([^}]+)\}", blk)
-                if lbl_m:
-                    lbl = lbl_m.group(1)
-                    if not re.search(rf"\\(?:ref|cref|Cref|autoref|eqref)\{{[^}}]*\b{re.escape(lbl)}\b", raw):
+                lbls = re.findall(r"\\label\{([^}]+)\}", blk)
+                # Keep top-level figure/table label (ignore subfig/sec labels if main label is referenced)
+                for lbl in lbls:
+                    if lbl.startswith(("sec:", "eq:", "subsec:")):
+                        continue
+                    # Check standard \ref{lbl} or short forms if label uses prefix fig:/tab:
+                    short = lbl.split(":", 1)[1] if ":" in lbl else lbl
+                    pat_ref = rf"\\{ref_macros}\{{[^}}]*(?:\b{re.escape(lbl)}\b|\b{re.escape(short)}\b)"
+                    if not re.search(pat_ref, raw):
                         orphans.append(f"{env}:{lbl}")
     else:
-        # Markdown / docx caption lines: "Fig. 1: ..." or "Figure 2. ..."
         declared_figs = set()
         for m in re.finditer(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*(\d{1,2})\s*[:.]\s*([^\n]+)", raw, re.I):
             num = int(m.group(1))
@@ -363,8 +438,11 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     ph_hits = [m.group(0) for pat in PLACEHOLDER_PATTERNS for m in re.finditer(pat, raw)]
     add("Unresolved Placeholders", "FAIL" if ph_hits else "PASS", len(ph_hits), "0", ", ".join(sorted(set(ph_hits))[:6]))
 
-    ai_hits = [m.group(0) for pat in AI_CLICHES for m in re.finditer(pat, raw, re.I)]
-    add("AI Clichés", "FAIL" if ai_hits else "PASS", len(ai_hits), "0", ", ".join(sorted(set(ai_hits))[:8]))
+    hard_ai = [m.group(0) for pat in AI_CLICHES_HARD for m in re.finditer(pat, raw, re.I)]
+    add("Hard AI Clichés", "FAIL" if hard_ai else "PASS", len(hard_ai), "0", ", ".join(sorted(set(hard_ai))[:8]))
+
+    mild_ai = [m.group(0) for pat in AI_CLICHES_MILD for m in re.finditer(pat, raw, re.I)]
+    add("Mild Stylistic Filler", "WARN" if mild_ai else "PASS", len(mild_ai), "0", ", ".join(sorted(set(mild_ai))[:8]))
 
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("Code Enum / Slang Leak", "FAIL" if code_hits else "PASS", len(code_hits), "0", ", ".join(sorted(set(code_hits))[:8]))

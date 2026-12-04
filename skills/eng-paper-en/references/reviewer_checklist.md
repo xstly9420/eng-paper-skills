@@ -1,6 +1,6 @@
-# Pre-Submission Reviewer Objection Checklist (`eng-paper-en`)
+# Pre-Submission Checklist & R1 Revision Protocol (`eng-paper-en`)
 
-Common reviewer critiques in robotics, control, active suspension, and snow/terramechanics—and preemptive fixes to build in before submission.
+Derived from empirical peer-review diagnostics (where figure/table clarity and axis/unit hygiene accounted for the majority of reviewer edits, followed by modeling assumptions, scope/limitations, and baseline fairness).
 
 ---
 
@@ -8,10 +8,10 @@ Common reviewer critiques in robotics, control, active suspension, and snow/terr
 
 | Likely Reviewer Objection | Preemptive Fix in Manuscript |
 | :--- | :--- |
+| **"Figures/legends/units are hard to read or inconsistent."** | Verify every axis has physical symbol + SI unit, readable font size at column width, self-contained caption, and 100% prose-caption match. |
 | **"Is the MPC / WBC real-time feasible on onboard compute?"** | Report mean, p95, and max solver wall-clock time (ms) alongside CPU specs and control loop frequency (e.g., 200–500 Hz) in Setup/Results. |
-| **"Baseline comparison looks unfair or untuned."** | State explicitly how baseline gains/weights were tuned (grid search or author defaults), and include an ablation removing only your novel term. |
-| **"Simulation pass does not prove hardware deployability."** | Bound conclusions honestly: separate simulated slope/disturbance trials from hardware flat-ground trials; disclose sim-to-real assumptions (actuator delay, friction mismatch). |
-| **"State estimator relies on rigid contact; how does slip affect it?"** | Cross-corroborate drift against measured slip ratio or contact-event residuals; state failure thresholds transparently. |
+| **"Baseline comparison looks unfair or untuned."** | State explicitly how baseline gains/weights were tuned, and include an ablation removing only your novel module (`26.3%` baseline in robotics). |
+| **"Simulation pass does not prove hardware deployability."** | Bound conclusions honestly: separate simulated slope/disturbance trials from hardware flat-ground trials; include explicit Limitations (`69.3%` baseline). |
 | **"Reduced-order quarter-car / single-leg model ignores roll-pitch coupling."** | Explicitly restrict claims to vertical heave / load-transfer dynamics and note 3D full-body coupling in Discussion/Limitations. |
 
 ---
@@ -28,8 +28,17 @@ Common reviewer critiques in robotics, control, active suspension, and snow/terr
 
 ---
 
-## 3. Formatting & Integrity Gate
+## 3. R1 Revision & Point-by-Point Rebuttal Protocol
+
+When revising a manuscript after peer review, enforce this four-step response discipline:
+1. **Quote Verbatim & Classify**: Copy each reviewer comment verbatim and tag as `Major (Method/Experiment)`, `Minor (Clarity/Figure)`, or `Out-of-Scope`.
+2. **Action-First Reply**: Open every reply with the exact decision (`We agree and have revised...` or `We appreciate this suggestion; within the scope of this study...`) before explaining details.
+3. **Traceable Anchor**: Bind every modification to an exact manuscript location (`Section III-B, p. 5, Fig. 4b, Table II`) and quote the revised excerpt.
+4. **Never Overclaim in Rebuttal**: Do not promise new hardware experiments you cannot run; instead, bound the claim cleanly in Limitations and offer sensitivity analysis on existing data.
+
+---
+
+## 4. Automated Integrity Gate
 
 - [ ] Every claim in `templates/claim_evidence_matrix.md` maps to a concrete Figure, Table, or Equation.
-- [ ] `python scripts/audit_en.py <file> --venue <track>` passes with **0 `FAIL`** items.
-- [ ] External `.bib` entries verified against actual DOIs/titles (no fabricated citations).
+- [ ] `python scripts/audit_en.py <main.tex> --venue <track>` passes with **0 `FAIL`** items (multi-file `\input{}` and external `.bib` are resolved automatically).

@@ -1,9 +1,9 @@
-# Curated English Domain Benchmarks (n=111, 2010–2026)
+# Curated English Domain Benchmarks (n=192, 2010–2026)
 
 Grouped by research track for structural alignment and style calibration.
 
 
-## 1. Quadruped Locomotion & Control (n=43)
+## 1. Quadruped Locomotion & Control (n=91)
 
 | ID | Year | Venue | Title | Pages / Figs / Tbls / Refs |
 | :--- | :---: | :--- | :--- | :---: |
@@ -50,8 +50,56 @@ Grouped by research track for structural alignment and style calibration.
 | E041 | 2022 | arXiv | OmniWheg: An Omnidirectional Wheel-Leg Transformable Robot | 7p / 10F / 2T / 12R |
 | E042 | 2025 | arXiv | Local particle refinement in terramechanical simulations | 12p / 11F / 0T / 24R |
 | E043 | 2026 | arXiv | Co-Design of Rover Wheels and Control using Bayesian Optimization and Rover-Terrain Simulations | 13p / 15F / 0T / 22R |
+| E044 | 2026 | arXiv | QLIMB: End-to-End Whole-Body Control for Quadruped Loco-Manipulation and Balance on Complex Terrains | 10p / 7F / 2T / 24R |
+| E045 | 2019 | arXiv | Highly Dynamic Quadruped Locomotion via Whole-Body Impulse Control and Model Predictive Control | 10p / 5F / 1T / 23R |
+| E046 | 2021 | arXiv | Terrain Adaptive Gait Transitioning for a Quadruped Robot using Model Predictive Control | 7p / 5F / 2T / 10R |
+| E047 | 2025 | arXiv | Koopman Operator Based Linear Model Predictive Control for Quadruped Trotting | 8p / 8F / 0T / 24R |
+| E048 | 2020 | arXiv | Representation-Free Model Predictive Control for Dynamic Motions in Quadrupeds | 26p / 17F / 0T / 70R |
+| E049 | 2025 | arXiv | Real-Time Gait Adaptation for Quadrupeds using Model Predictive Control and Reinforcement Learning | 8p / 5F / 4T / 21R |
+| E050 | 2022 | arXiv | Zero-Shot Retargeting of Learned Quadruped Locomotion Policies Using Hybrid Kinodynamic Model Predictive Control | 9p / 8F / 0T / 26R |
+| E051 | 2024 | arXiv | PACC: A Passive-Arm Approach for High-Payload Collaborative Carrying with Quadruped Robots Using Model Predictive Control | 11p / 9F / 0T / 24R |
+| E052 | 2026 | arXiv | LocoMuJoCo: A Comprehensive Imitation Learning Benchmark for Whole-Body Control | 16p / 11F / 5T / 34R |
+| E053 | 2026 | arXiv | ACLM: ADMM-Based Distributed Model Predictive Control for Collaborative Loco-Manipulation | 12p / 7F / 0T / 30R |
+| E054 | 2025 | arXiv | Adaptive Legged Locomotion via Online Learning for Model Predictive Control | 19p / 6F / 1T / 47R |
+| E055 | 2026 | arXiv | Learning Structured Locomotion References for Optimization-Based Whole-Body Control | 9p / 6F / 4T / 26R |
+| E056 | 2025 | arXiv | RAMBO: RL-Augmented Model-Based Whole-Body Control for Loco-Manipulation | 13p / 8F / 0T / 49R |
+| E057 | 2026 | arXiv | CART: Context-Aware Terrain Adaptation using Temporal Sequence Selection for Legged Robots | 12p / 7F / 0T / 46R |
+| E058 | 2021 | arXiv | On State Estimation for Legged Locomotion over Soft Terrain | 8p / 3F / 0T / 15R |
+| E059 | 2025 | arXiv | Adaptive Invariant Extended Kalman Filter for Legged Robot State Estimation | 10p / 4F / 1T / 23R |
+| E060 | 2025 | arXiv | DogLegs: Robust Proprioceptive State Estimation for Legged Robots Using Multiple Leg-Mounted IMUs | 10p / 8F / 3T / 31R |
+| E061 | 2022 | arXiv | Proprioceptive State Estimation of Legged Robots with Kinematic Chain Modeling | 10p / 5F / 0T / 44R |
+| E062 | 2025 | arXiv | Legged Robot State Estimation Using Invariant Neural-Augmented Kalman Filter with a Neural Compensator | 10p / 10F / 3T / 22R |
+| E063 | 2026 | arXiv | GrandTour: A Legged Robotics Dataset in the Wild for Multi-Modal Perception and State Estimation | 26p / 13F / 0T / 129R |
+| E064 | 2021 | arXiv | Learning Inertial Odometry for Dynamic Legged Robot State Estimation | 9p / 6F / 3T / 20R |
+| E065 | 2019 | arXiv | State Estimation for Legged Robots Using Contact-Centric Leg Odometry | 9p / 10F / 1T / 21R |
+| E066 | 2024 | arXiv | Robust State Estimation for Legged Robots with Dual Beta Kalman Filter | 13p / 6F / 1T / 24R |
+| E067 | 2024 | arXiv | Fast Decentralized State Estimation for Legged Robot Locomotion via EKF and MHE | 14p / 9F / 1T / 28R |
+| E068 | 2019 | arXiv | Robust Legged Robot State Estimation Using Factor Graph Optimization | 11p / 12F / 4T / 22R |
+| E069 | 2026 | arXiv | Proprioceptive-only State Estimation for Legged Robots with Set-Coverage Measurements of Learned Dynamics | 14p / 7F / 4T / 33R |
+| E070 | 2026 | arXiv | LAG-IO: Multi-IMU State Estimation for Legged Robots Using Factor Graphs | 10p / 7F / 3T / 20R |
+| E071 | 2026 | arXiv | Residual-Based Adaptive Kalman Filtering for Legged Robot State Estimation | 14p / 7F / 3T / 26R |
+| E072 | 2026 | arXiv | Attention-Based Neural-Augmented Kalman Filter for Legged Robot State Estimation | 11p / 6F / 6T / 25R |
+| E073 | 2026 | arXiv | GAIT: Legged Robot Proprioceptive State Estimation with Attention over Inertial-Leg Tokens | 13p / 5F / 4T / 32R |
+| E074 | 2026 | arXiv | SG-ODOM: Event-Driven Proprioceptive State Estimation with Stability-Gated Contact Updates for Legged Robots | 11p / 6F / 0T / 32R |
+| E075 | 2021 | arXiv | Legged Robot State Estimation using Invariant Kalman Filtering and Learned Contact Events | 12p / 12F / 6T / 34R |
+| E076 | 2022 | arXiv | SWheg: A Wheel-Leg Transformable Robot With Minimalist Actuator Realization | 13p / 18F / 4T / 31R |
+| E077 | 2026 | arXiv | Vehicle-Dynamics-Aware Motion Planning for Pothole-Hazard Mitigation | 16p / 10F / 8T / 50R |
+| E078 | 2024 | arXiv | Stabilization of vertical motion of a vehicle on bumpy terrain using deep reinforcement learning | 7p / 11F / 2T / 11R |
+| E079 | 2020 | arXiv | A Fault-Tolerant Integrated Vehicle Stability Control Using Adaptive Control Allocation | 20p / 11F / 0T / 44R |
+| E080 | 2021 | arXiv | Control of rough terrain vehicles using deep reinforcement learning | 11p / 13F / 0T / 23R |
+| E081 | 2026 | arXiv | Explore Where It Matters: Targeted Exploration for Efficient Rover Adaptation | 14p / 7F / 13T / 48R |
+| E082 | 2024 | arXiv | Absorbing boundary conditions in material point method adopting perfectly matched layer theory | 25p / 25F / 0T / 83R |
+| E083 | 2026 | arXiv | A semi-implicit double-point Material Point Method for both free-surface flow and seepage in deformable porous media | 26p / 23F / 2T / 58R |
+| E084 | 2021 | arXiv | Principles towards Real-Time Simulation of Material Point Method on Modern GPUs | 21p / 30F / 0T / 58R |
+| E085 | 2026 | arXiv | UA-WMP: Uncertainty-Aware World Models toward Robust Perceptive Legged Locomotion over Challenging Terrains | 10p / 5F / 2T / 21R |
+| E086 | 2026 | arXiv | Terrain-Grounded Imagination: A Recipe for Training Perceptive Legged Locomotion through a World Model | 12p / 5F / 7T / 45R |
+| E087 | 2026 | arXiv | PROOF: Perceptive Robustness via Out-of-Distribution Fallback for Legged Locomotion | 15p / 7F / 13T / 34R |
+| E088 | 2026 | arXiv | DiffContact: Differentiable Contact Dynamics for Policy Learning and Contact-Implicit Trajectory Optimization | 25p / 14F / 0T / 75R |
+| E089 | 2026 | arXiv | E2DRL: End-to-End Differentiable Reinforcement Learning for 3D Obstacle Avoidance in Quadruped Robots | 13p / 13F / 0T / 30R |
+| E090 | 2026 | arXiv | Predictive Safety Curricula for Robust Legged Locomotion | 12p / 6F / 2T / 31R |
+| E091 | 2026 | arXiv | SABER: Learning Attention-based Semantic Affordance for Legged Locomotion | 11p / 9F / 0T / 36R |
 
-## 2. Wheel-Legged & Active Suspension (n=30)
+## 2. Wheel-Legged & Active Suspension (n=47)
 
 | ID | Year | Venue | Title | Pages / Figs / Tbls / Refs |
 | :--- | :---: | :--- | :--- | :---: |
@@ -85,8 +133,25 @@ Grouped by research track for structural alignment and style calibration.
 | E028 | 2024 | arXiv | Learning Robust Autonomous Navigation and Locomotion for Wheeled-Legged Robots | 25p / 8F / 3T / 82R |
 | E029 | 2019 | arXiv | Rolling in the Deep -- Hybrid Locomotion for Wheeled-Legged Robots using Online Trajectory Optimization | 13p / 5F / 1T / 37R |
 | E030 | 2026 | arXiv | Learning All-Terrain Locomotion for a Planetary Rover with Actively Articulated Suspension | 24p / 26F / 6T / 56R |
+| E031 | 2026 | arXiv | X2-N: A Transformable Wheel-legged Humanoid Robot with Dual-mode Locomotion and Manipulation | 17p / 21F / 33T / 24R |
+| E032 | 2021 | arXiv | Optimization-Based Quadrupedal Hybrid Wheeled-Legged Locomotion | 9p / 5F / 1T / 26R |
+| E033 | 2026 | arXiv | WiXus: A Wheeled-Legged Robot with Wire-Driven Environmental Utilizing to Integrate Mobility and Manipulation | 9p / 18F / 0T / 21R |
+| E034 | 2025 | arXiv | A Reconfigured Wheel-Legged Robot for Enhanced Steering and Adaptability | 10p / 9F / 2T / 33R |
+| E035 | 2026 | arXiv | Unleashing the Agility of Wheeled-Legged Robots for High-Dynamic Reflexive Obstacle Evasion | 10p / 10F / 5T / 31R |
+| E036 | 2026 | arXiv | Robot-Body-Aware Traversal Risk Graph Planning for Wheeled-Legged Robots in Complex Terrain | 8p / 4F / 3T / 23R |
+| E037 | 2023 | arXiv | Versatile Telescopic-Wheeled-Legged Locomotion of Tachyon 3 via Full-Centroidal Nonlinear Model Predictive Control | 10p / 9F / 0T / 24R |
+| E038 | 2025 | arXiv | VISKY: Virtual Inertia Skyhook Control for Semi-Active Suspension Systems Using Magnetorheological Dampers | 9p / 5F / 5T / 25R |
+| E039 | 2024 | arXiv | Sliding Mode Roll Control of Active Suspension Electric Vehicles | 9p / 11F / 0T / 15R |
+| E040 | 2022 | arXiv | Terrain-based vehicle localization using an active suspension system | 8p / 9F / 0T / 24R |
+| E041 | 2024 | arXiv | Physics-Guided Reinforcement Learning System for Realistic Vehicle Active Suspension Control | 8p / 6F / 2T / 18R |
+| E042 | 2025 | arXiv | Digital Twin-based Control Co-Design of Full Vehicle Active Suspensions via Deep Reinforcement Learning | 26p / 17F / 1T / 85R |
+| E043 | 2024 | arXiv | Robust Iterative Learning for Collaborative Road Profile Estimation and Active Suspension Control in Connected Vehicles | 11p / 7F / 1T / 24R |
+| E044 | 2024 | arXiv | Autonomous Control of a Novel Closed Chain Five Bar Active Suspension via Deep Reinforcement Learning | 12p / 11F / 0T / 32R |
+| E045 | 2023 | arXiv | Sim-to-real transfer of active suspension control using deep reinforcement learning | 14p / 18F / 1T / 31R |
+| E046 | 2020 | arXiv | Experimental Automatic Calibration of a Semi-Active Suspension Controller via Bayesian Optimization | 11p / 19F / 1T / 21R |
+| E047 | 2026 | arXiv | OmniQuad: a Wheeled-Legged Hybrid Robot with Omnidirectional Wheels | 20p / 27F / 4T / 59R |
 
-## 3. Snow & Deformable Terramechanics (n=38)
+## 3. Snow & Deformable Terramechanics (n=54)
 
 | ID | Year | Venue | Title | Pages / Figs / Tbls / Refs |
 | :--- | :---: | :--- | :--- | :---: |
@@ -128,3 +193,19 @@ Grouped by research track for structural alignment and style calibration.
 | E036 | 2022 | arXiv | Predict the Rover Mobility over Soft Terrain using Articulated Wheeled Bevameter | 11p / 12F / 0T / 50R |
 | E037 | 2024 | arXiv | Extending Granular Resistive Force Theory to Cohesive Powder-scale Media | 10p / 10F / 0T / 39R |
 | E038 | 2023 | arXiv | Thermal Vision for Soil Assessment in a Multipurpose Environmental Chamber under Martian Conditions towards Robot Navigation | 10p / 13F / 4T / 38R |
+| E039 | 2020 | arXiv | Surprising simplicity in the modeling of dynamic granular intrusion | 18p / 7F / 1T / 38R |
+| E040 | 2021 | arXiv | Efficacy of simple continuum models for diverse granular intrusions | 18p / 8F / 0T / 72R |
+| E041 | 2026 | arXiv | Inverse Resistive Force Theory (I-RFT): Learning granular properties through robot-terrain physical interactions | 12p / 5F / 2T / 31R |
+| E042 | 2022 | arXiv | Mechanistic framework for reduced-order models in soft materials: Application to three-dimensional granular intrusion | 16p / 7F / 0T / 49R |
+| E043 | 2026 | arXiv | Failure Mechanisms and Risk Estimation for Legged Robot Locomotion on Granular Slopes | 10p / 6F / 0T / 36R |
+| E044 | 2019 | arXiv | Intrusion into granular media beyond the quasi-static regime | 7p / 5F / 0T / 33R |
+| E045 | 2026 | arXiv | Terrain-Dependent Intra-Cycle Leg Timing for Effective Locomotion on Granular Slopes | 12p / 8F / 0T / 30R |
+| E046 | 2021 | arXiv | Darcy-Reynolds forces during intrusion into granular-fluid beds | 12p / 5F / 0T / 37R |
+| E047 | 2022 | arXiv | Drag force on cylindrical intruders in granular media: Experimental study of lateral vs axial intrusion and high grain-polydispersity effects | 11p / 7F / 1T / 55R |
+| E048 | 2024 | arXiv | Foot Shape-Dependent Resistive Force Model for Bipedal Walkers on Granular Terrains | 10p / 6F / 1T / 27R |
+| E049 | 2026 | arXiv | Energy-Aware Intrusion Detection Granularity for IoT Gateways | 26p / 11F / 6T / 58R |
+| E050 | 2023 | arXiv | A Depth-Averaged Material Point Method for Shallow Landslides: Applications to Snow Slab Avalanche Release | 23p / 13F / 0T / 50R |
+| E051 | 2024 | arXiv | A Stabilised Semi-Implicit Double-Point Material Point Method for Soil-Water Coupled Problems | 26p / 13F / 5T / 58R |
+| E052 | 2023 | arXiv | Development of a stable two-phase contact MPM algorithm for saturated soil-structure interaction problems | 14p / 21F / 0T / 28R |
+| E053 | 2026 | arXiv | Inferring Soil Friction Angle from Robot Foot-Ground Force Histories: A Bayesian Inverse Approach to Proprioceptive Soil Sensing | 11p / 12F / 3T / 45R |
+| E054 | 2024 | arXiv | Modeling crack arrest in snow slab avalanches -- towards estimating avalanche release sizes | 20p / 13F / 1T / 56R |

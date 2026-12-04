@@ -148,7 +148,7 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "WARN")
             self.assertEqual(find_check(res, "Caption Completeness (>=6 words)")["status"], "WARN")
             self.assertEqual(find_check(res, "Unresolved Placeholders")["status"], "FAIL")
-            self.assertEqual(find_check(res, "AI Clichés")["status"], "FAIL")
+            self.assertEqual(find_check(res, "Hard AI Clichés")["status"], "FAIL")
 
     def test_03_good_zh_docx_manuscript_v2(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -239,6 +239,68 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             if fp.is_file() and ".git" not in fp.parts and fp.suffix in {".md", ".py", ".tex"}:
                 content = fp.read_text(encoding="utf-8", errors="ignore")
                 self.assertIsNone(private_pat.search(content), msg=f"Private pattern found in {fp}")
+
+    def test_06_multifile_en_latex_input_resolution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            (td / "sections").mkdir()
+            bib_entries = [
+                f"@article{{ref{i},\n  author={{Author {i}}},\n  title={{Paper {i}}},\n  journal={{IEEE RA-L}},\n  year={{{2024 if i <= 15 else 2018}}}\n}}"
+                for i in range(1, 27)
+            ]
+            (td / "refs.bib").write_text("\n".join(bib_entries), encoding="utf-8")
+
+            (td / "sections" / "abstract.tex").write_text(
+                "\\begin{abstract}\n"
+                "Legged locomotion on sloped compacted snow suffers from unmodeled plastic sinkage, rate-dependent stiffening, and directional slip. "
+                "Existing rigid-contact model predictive controllers overestimate tangential traction and trigger lateral drift on deformable snowpacks. "
+                "We formulate a spherical-foot viscoplastic contact model embedded directly into a convex whole-body MPC controller for real-time traversal. "
+                "The onboard state estimator fuses IMU kinematics and leg odometry at 500 Hz to detect contact slip onset online without external motion capture. "
+                "Parameter fitting is strictly frozen on calibration slopes before evaluating generalization across unseen snow densities on holdout trials. "
+                "Across 24 simulated runs on slopes up to 15 deg, the proposed controller cuts lateral tracking RMSE by 34.2\\% against nominal rigid MPC. "
+                "Flat-snow hardware trials further verify static load distribution error below 6.5\\% across all four spherical feet. "
+                "These findings establish a tractable contact-aware control baseline for quadruped traversal in cold regions.\n"
+                "\\end{abstract}\n",
+                encoding="utf-8",
+            )
+            (td / "sections" / "intro.tex").write_text(
+                "\\section{Introduction}\n"
+                "Quadruped robots operating in winter field missions encounter deformable compacted snowpacks where rigid ground assumptions fail and induce severe yaw or lateral slip \\cite{ref1,ref2}. "
+                "Existing locomotion strategies fall broadly into rigid-contact whole-body optimization \\cite{ref3,ref4}, offline discrete-element or finite-element terramechanical simulation \\cite{ref5}, and data-driven reinforcement learning policies \\cite{ref6}. "
+                "However, integrating online viscoplastic sinkage bounds and anisotropic friction limits into convex whole-body control remains challenging. "
+                "To bridge offline terramechanical fidelity with 500 Hz online control, we couple viscoplastic contact constraints directly into convex MPC across multiple slope angles and snow densities.\n",
+                encoding="utf-8",
+            )
+            (td / "sections" / "results.tex").write_text(
+                "\\section{Results}\n"
+                "The proposed controller lowers peak slip ratio by 40\\% on 12 deg snow (Fig.~\\ref{fig:slip_cmp}).\n"
+                "\\begin{figure}[t]\\caption{\\textbf{Slip ratio comparison} across slopes under rigid MPC and RK-MPC (mean $\\pm$ std, n=5).}\\label{fig:slip_cmp}\\end{figure}\n"
+                "\\section{Conclusion}\n"
+                "Convex viscoplastic contact constraints suppress lateral drift while maintaining sub-2 ms QP solve times.\n",
+                encoding="utf-8",
+            )
+            main_tex = td / "main.tex"
+            main_tex.write_text(
+                "\\documentclass[journal]{IEEEtran}\n"
+                "% \\title{Commented Out Old Draft Title That Should Be Ignored}\n"
+                "\\title{RK-MPC: Viscoplastic Contact Control for Quadruped Locomotion on Snow Slopes}\n"
+                "\\begin{document}\n"
+                "\\input{sections/abstract}\n"
+                "\\begin{IEEEkeywords}\nquadruped robot; snow mechanics; model predictive control; sinkage; slip mitigation\n\\end{IEEEkeywords}\n"
+                "\\input{sections/intro}\n"
+                "\\input{sections/results}\n"
+                "\\bibliography{refs}\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+
+            res = audit_en.audit(main_tex, "EN-Robotics")
+            self.assertEqual(res["fail"], 0, msg=res)
+            self.assertEqual(res["warn"], 0, msg=res)
+            self.assertEqual(find_check(res, "Title Length")["value"], 10)
+            self.assertEqual(find_check(res, "Intro Citation Density")["status"], "PASS")
+            self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
+            self.assertEqual(find_check(res, "Caption Completeness (>=6 words)")["status"], "PASS")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ description: Domain-tailored English academic writing, outlining, LaTeX drafting
 
 # Eng-Paper-En (English Engineering & Robotics Manuscript Skill)
 
-Stage-gated academic writing skill calibrated on **111 English domain-matched papers** (2010–2026) across quadruped locomotion, wheel-legged active suspension, and snow/deformable terramechanics.
+Stage-gated academic writing skill calibrated on **192 English domain-matched papers** (2010–2026) across quadruped locomotion, wheel-legged active suspension, and snow/deformable terramechanics.
 
 ## 1. Venue Router
 
@@ -13,8 +13,8 @@ Select one target track before drafting; length, citation format, and section ar
 
 | Track | Target Venues | Empirical Profile |
 | :--- | :--- | :--- |
-| **`EN-Robotics`** | IEEE T-RO / RA-L / ICRA / IROS / MDPI Machines / arXiv | 11-word title (28.8% `Acronym: Subtitle`), 175-word 8-sentence abstract, 34.2% standalone `Related Work`, 26.0% standalone `Discussion`, 28 eqs, 80.6% multi-panel figs, IEEE `[1]` (median 31 refs; confs/RA-L count refs in page limit) |
-| **`EN-Mechanics`** | Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere | 11-word causal noun-phrase title (92.1% no colon), 213.5-word 9-sentence abstract, 13.2% standalone `Related Work`, 39.5% standalone `Discussion`, 11 eqs, 24-word captions, Author-Year or numbered refs (median 38 refs) |
+| **`EN-Robotics`** | IEEE T-RO / RA-L / ICRA / IROS / MDPI Machines / arXiv | 11-word title (31.9% `Acronym: Subtitle`), 176-word 8-sentence abstract, 42.8% standalone `Related Work`, 69.3% explicit Limitations, 70.8% hardware, 27 eqs, IEEE `[1]` (median 31 refs) |
+| **`EN-Mechanics`** | Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere | 11-word causal title (85.2% no colon), 202-word 8.5-sentence abstract, 37.0% standalone `Discussion`, 61.1% Limitations, 27.5-word captions, median 38 refs |
 
 Load exact bounds from `references/venue_profiles.md`.
 
@@ -39,7 +39,7 @@ Do not generate an entire paper in one pass. Advance strictly gate by gate:
 - Use `\usepackage{cite}` for IEEE `[1]` style or `natbib` (`\citep`/`\citet`) for Author-Year mechanics journals.
 
 ### Gate 4: Automated Audit & Cross-Skill Handoff
-1. Run the local zero-dependency auditor (auto-detects `\bibliography{...}` or pass `--bib refs.bib`):
+1. Run the local zero-dependency auditor (auto-expands `\input{}`/`\include{}` and auto-detects `\bibliography{...}` or `--bib`):
    ```bash
    python scripts/audit_en.py path/to/manuscript.tex --venue EN-Robotics
    ```
@@ -76,7 +76,7 @@ Do not generate an entire paper in one pass. Advance strictly gate by gate:
 | Conclusion-first prose & AI-cliché blacklist | `references/style_and_anti_ai.md` |
 | Robotics / suspension / snow physics guardrails | `references/domain_guardrails.md` |
 | Common reviewer objections & preemptive fixes | `references/reviewer_checklist.md` |
-| 111 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
+| 192 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
 | Gate 2 Claim-Evidence ledger template | `templates/claim_evidence_matrix.md` |
 | IEEE RA-L / ICRA LaTeX starter | `templates/ieee_ral_skeleton.tex` |
 | Mechanics / Terramechanics `elsarticle` starter | `templates/mechanics_elsarticle_skeleton.tex` |
