@@ -78,42 +78,104 @@ def build_styles_xml(title_font: str, body_font: str) -> str:
 </w:styles>"""
 
 
+_LATEX_SYMBOLS = {
+    r"\alpha": "α", r"\beta": "β", r"\gamma": "γ", r"\delta": "δ",
+    r"\epsilon": "ε", r"\varepsilon": "ε", r"\zeta": "ζ", r"\eta": "η",
+    r"\theta": "θ", r"\vartheta": "ϑ", r"\kappa": "κ", r"\lambda": "λ",
+    r"\mu": "μ", r"\nu": "ν", r"\xi": "ξ", r"\pi": "π",
+    r"\rho": "ρ", r"\sigma": "σ", r"\tau": "τ", r"\phi": "φ",
+    r"\varphi": "φ", r"\chi": "χ", r"\psi": "ψ", r"\omega": "ω",
+    r"\Gamma": "Γ", r"\Delta": "Δ", r"\Theta": "Θ", r"\Lambda": "Λ",
+    r"\Sigma": "Σ", r"\Phi": "Φ", r"\Psi": "Ψ", r"\Omega": "Ω",
+    r"\times": "×", r"\cdot": "·", r"\pm": "±", r"\mp": "∓",
+    r"\leq": "≤", r"\geq": "≥", r"\le": "≤", r"\ge": "≥",
+    r"\neq": "≠", r"\approx": "≈", r"\equiv": "≡", r"\sim": "∼",
+    r"\rightarrow": "→", r"\to": "→", r"\leftarrow": "←", r"\Rightarrow": "⇒",
+    r"\infty": "∞", r"\partial": "∂", r"\nabla": "∇", r"\in": "∈",
+    r"\sum": "∑", r"\int": "∫", r"\sqrt": "√", r"\top": "⊤", r"\circ": "°",
+    r"\quad": "    ", r"\qquad": "        ",
+}
+
+
+def _normalize_latex_math(expr: str) -> str:
+    """Convert common inline/display LaTeX math macros into clean Unicode equivalents."""
+    s = expr.strip()
+    s = s.replace(r"\{", "{").replace(r"\}", "}").replace(r"\,", " ").replace(r"\;", " ").replace(r"\:", " ")
+    for cmd, comb in [(r"\ddot", "\u0308"), (r"\dot", "\u0307"), (r"\hat", "\u0302"), (r"\bar", "\u0304"), (r"\tilde", "\u0303")]:
+        s = re.sub(rf"{re.escape(cmd)}\{{([^{{}}]+)\}}", lambda m, c=comb: f"{m.group(1)}{c}", s)
+    for _ in range(2):
+        s = re.sub(r"\\(?:text|mathrm|mathbf|boldsymbol|mathit|mathbb|mathcal)\{([^{}]*)\}", r"\1", s)
+    for k in sorted(_LATEX_SYMBOLS, key=len, reverse=True):
+        s = re.sub(rf"{re.escape(k)}(?![A-Za-z])", _LATEX_SYMBOLS[k], s)
+    s = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", s)
+    return re.sub(r" {2,}(?!  )", " ", s)
+
+
 def make_runs(text: str, bold: bool = False, superscript_cites: bool = False, font: str | None = None, size_hp: int | None = None) -> str:
-    """Convert markdown inline **bold** and [1]/[1-3] citations into <w:r> XML runs."""
-    def run_xml(seg: str, is_b: bool = False, is_sup: bool = False) -> str:
+    """Convert **bold**, inline $math$ (with ^sup / _sub), and [1]/[1-3] citations into <w:r> XML runs."""
+    def run_xml(seg: str, is_b: bool = False, vert: str | None = None, italic: bool = False, fnt: str | None = None) -> str:
         if not seg:
             return ""
         rpr = []
-        if font:
-            rpr.append(f'<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="{escape(font)}"/>')
+        eff_font = fnt or font
+        if eff_font:
+            rpr.append(f'<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="{escape(eff_font)}"/>')
         if is_b or bold:
             rpr.append("<w:b/>")
-        if is_sup:
-            rpr.append('<w:vertAlign w:val="superscript"/>')
+        if italic:
+            rpr.append("<w:i/>")
+        if vert in ("superscript", "subscript"):
+            rpr.append(f'<w:vertAlign w:val="{vert}"/>')
         if size_hp:
             rpr.append(f'<w:sz w:val="{size_hp}"/><w:szCs w:val="{size_hp}"/>')
         rpr_s = f"<w:rPr>{''.join(rpr)}</w:rPr>" if rpr else ""
         return f'<w:r>{rpr_s}<w:t xml:space="preserve">{escape(seg)}</w:t></w:r>'
 
+    def emit_math(raw_math: str, is_b: bool) -> list[str]:
+        norm = _normalize_latex_math(raw_math)
+        tok_pat = re.compile(r"(\^\{[^{}]+\}|\^[A-Za-z0-9\+\-⊤]|_\{[^{}]+\}|_[A-Za-z0-9]+)")
+        chunks = []
+        for tk in tok_pat.split(norm):
+            if not tk:
+                continue
+            if tk.startswith("^"):
+                val = tk[2:-1] if tk.startswith("^{") else tk[1:]
+                chunks.append(run_xml(val, is_b=is_b, vert="superscript", fnt="Times New Roman"))
+            elif tk.startswith("_"):
+                val = tk[2:-1] if tk.startswith("_{") else tk[1:]
+                chunks.append(run_xml(val, is_b=is_b, vert="subscript", fnt="Times New Roman"))
+            else:
+                chunks.append(run_xml(tk, is_b=is_b, fnt="Times New Roman"))
+        return chunks
+
     out = []
-    # Split by **bold** tokens first
-    parts = re.split(r"(\*\*[^*]+\*\*)", text)
-    for part in parts:
-        if not part:
+    # Split by inline $...$ first (avoid escaping inside math expressions)
+    math_parts = re.split(r"(\$[^$\n]+\$)", text)
+    for mpart in math_parts:
+        if not mpart:
             continue
-        is_b = part.startswith("**") and part.endswith("**") and len(part) > 4
-        inner = part[2:-2] if is_b else part
-        inner = inner.replace("`", "")
-        if superscript_cites:
-            # Split citation brackets like [1], [1-3], [2,5], ［1］
-            subparts = re.split(r"([\[\［]\s*\d+(?:[\-–,，]\s*\d+)*\s*[\]\］])", inner)
-            for sp in subparts:
-                if not sp:
-                    continue
-                is_cite = bool(re.match(r"^[\[\［]\s*\d+(?:[\-–,，]\s*\d+)*\s*[\]\］]$", sp))
-                out.append(run_xml(sp, is_b=is_b, is_sup=is_cite))
-        else:
-            out.append(run_xml(inner, is_b=is_b, is_sup=False))
+        if mpart.startswith("$") and mpart.endswith("$") and len(mpart) >= 3:
+            out.extend(emit_math(mpart[1:-1], is_b=False))
+            continue
+
+        # Split non-math prose by **bold** tokens
+        parts = re.split(r"(\*\*[^*]+\*\*)", mpart)
+        for part in parts:
+            if not part:
+                continue
+            is_b = part.startswith("**") and part.endswith("**") and len(part) > 4
+            inner = part[2:-2] if is_b else part
+            inner = inner.replace("`", "")
+            if superscript_cites:
+                # Split citation brackets like [1], [1-3], [2,5], ［1］
+                subparts = re.split(r"([\[\［]\s*\d+(?:[\-–,，]\s*\d+)*\s*[\]\］])", inner)
+                for sp in subparts:
+                    if not sp:
+                        continue
+                    is_cite = bool(re.match(r"^[\[\［]\s*\d+(?:[\-–,，]\s*\d+)*\s*[\]\］]$", sp))
+                    out.append(run_xml(sp, is_b=is_b, vert=("superscript" if is_cite else None)))
+            else:
+                out.append(run_xml(inner, is_b=is_b))
     return "".join(out)
 
 
@@ -246,7 +308,15 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
                     eq_lines.append(cur)
                     i += 1
                 eq_body = " ".join(x for x in eq_lines if x)
-            blocks.append(make_paragraph(eq_body, align="center", font="Times New Roman", space_before=80, space_after=80))
+            blocks.append(make_paragraph(f"${eq_body}$", align="center", font="Times New Roman", space_before=80, space_after=80))
+            continue
+
+        # Markdown figure link placeholder ![caption](path)
+        m_img = re.match(r"^!\[([^\]]*)\]\([^)]+\)$", s)
+        if m_img:
+            cap = m_img.group(1).strip() or "插图位置"
+            blocks.append(make_paragraph(f"[插图占位：{cap}]", align="center", font=title_font, size_hp=19))
+            i += 1
             continue
 
         # Centered caption lines: "图 1 ..." or "表 1 ..." (not body prose like "图 1 展示了...")

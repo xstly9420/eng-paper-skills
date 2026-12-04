@@ -1,15 +1,15 @@
 # Section-by-Section Formulas, Phrase Banks & Rewrites (`eng-paper-en`)
 
-Grounded in 63 English domain papers across quadruped robotics, wheel-legged active suspension, and snow/deformable terramechanics.
+Grounded in **295 English domain-matched papers** (`EN-Robotics` n=237, `EN-Mechanics` n=58) within the 310-paper corpus across quadruped robotics, wheel-legged active suspension, and snow/deformable terramechanics.
 
 ---
 
 ## 1. Title & Abstract (01–02)
 
 - **Title Formulas**:
-  - `EN-Robotics` (median 11 words): `<Acronym>: <Method> for <Robot> on <Terrain>` or `<Task> via <Method>`.
-  - `EN-Mechanics` (median 10 words, 87.5% no colon): `The influence of <Microstructure/Param> on <Property> of <Material>`.
-- **Abstract 5-Move Flow** (`EN-Robotics` ~178 words / 8 sents; `EN-Mechanics` ~218 words / 10 sents):
+  - `EN-Robotics` (median 10 words, 35.4% colon subtitles): `<Acronym>: <Method> for <Robot> on <Terrain>` or `<Task> via <Method>`.
+  - `EN-Mechanics` (median 11 words, 84.5% no colon): `The influence of <Microstructure/Param> on <Property> of <Material>`.
+- **Abstract 5-Move Flow** (`EN-Robotics` ~175.5 words / 8 sents; `EN-Mechanics` ~196.5 words / 8 sents):
   1. **Context**: Operational terrain or dynamic bottleneck (1–2 sents).
   2. **Gap**: Why rigid-contact or standard testing fails (1 sent).
   3. **Method**: Named framework + core mathematical/physical mechanism (2–3 sents).
@@ -30,7 +30,7 @@ Grounded in 63 English domain papers across quadruped robotics, wheel-legged act
   2. Taxonomy of prior methods grouped by approach (not author-by-author), ending each group with its structural failure mode.
   3. Gap pivot + proposed framework.
   4. Contributions (`EN-Robotics` 17% bulleted; `EN-Mechanics` 0% bulleted, continuous closing paragraph).
-- **Standalone `Related Work`**: 25.5% in `EN-Robotics` (when bridging two large fields), 0% in `EN-Mechanics`.
+- **Standalone `Related Work`**: 47.3% in `EN-Robotics` (when bridging two large fields), 13.8% in `EN-Mechanics`.
 
 ### High-Frequency Introduction & Gap Phrases
 - **Taxonomy**: *"Existing strategies fall broadly into three categories: rigid-contact optimization [1–4], discrete-element micromechanics [5–7], and data-driven policy adaptation [8–10]."*
@@ -54,10 +54,10 @@ Grounded in 63 English domain papers across quadruped robotics, wheel-legged act
 
 ## 4. Discussion, Conclusion & References (08–11)
 
-- **Discussion (08)** (standalone in 50% `EN-Mechanics`, 27.7% `EN-Robotics`): (1) Physical mechanism (*why* curves diverge), (2) Parameter sensitivity & scale effects, (3) Comparison with prior studies, (4) Bounded limitations.
+- **Discussion (08)** (standalone in 34.5% `EN-Mechanics`, 21.9% `EN-Robotics`): (1) Physical mechanism (*why* curves diverge), (2) Parameter sensitivity & scale effects, (3) Comparison with prior studies, (4) Bounded limitations.
 - **Conclusion (09)** (150–250 words): Never copy Abstract text. Recap problem (1 sent) -> 2–3 verified physical rules & headline metrics -> 1-sent future work tied to Limitations.
 - **Declarations (10)**: Funding, `CRediT`, competing interests, `Data/Code availability`, Appendix for long proofs.
-- **References (11)**: `EN-Robotics` **25–42 refs** (~40% last 5 yrs); `EN-Mechanics` **30–92 refs** (~25% last 5 yrs, recalling foundational Bekker/Bowden classics).
+- **References (11)**: `EN-Robotics` **31 refs** (IQR 24–42.8; ~47.1% last 5 yrs); `EN-Mechanics` **38 refs** (IQR 27.8–56.2; ~27.6% last 5 yrs, recalling foundational Bekker/Bowden classics).
 
 ### Discussion & Limitation Phrase Bank
 - **Scale Caveat**: *"Because bevameter plates impose quasi-static planar compression whereas a quadruped foot applies cyclic spherical indentation, the inverted stiffness parameters serve as initial bounds pending foot-specific calibration."*

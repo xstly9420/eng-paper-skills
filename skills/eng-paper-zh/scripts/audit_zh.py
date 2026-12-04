@@ -133,8 +133,8 @@ def extract_keywords(raw: str) -> list:
     if not m:
         return []
     kw_raw = re.sub(r"\*+", "", m.group(1))
-    kw_raw = re.sub(r"\s+", " ", kw_raw).strip()
-    return [k.strip(" .;，；·") for k in re.split(r"[;；,，、]", kw_raw) if len(k.strip(" .;，；·")) >= 1]
+    kw_raw = kw_raw.strip()
+    return [k.strip(" .;，；·") for k in re.split(r"[;；,，、]|\s{2,}", kw_raw) if len(k.strip(" .;，；·")) >= 1]
 
 
 def extract_references(raw: str) -> tuple[int, float]:
@@ -152,27 +152,72 @@ def extract_references(raw: str) -> tuple[int, float]:
 def check_zh_figures_tables(raw: str) -> tuple[list[str], list[str]]:
     orphans = []
     terse = []
-    declared_figs = set()
-    caption_lines = set()
-    for m in re.finditer(r"(?:^|\n)(\s*图\s*(\d+(?:[\.\-]\d+)?)\s+([^\n]+))", raw):
-        full_ln = m.group(1)
-        fid = m.group(2)
-        cap = re.sub(r"\s+", "", m.group(3))
-        if re.match(r"^(展示|显示|给出|描述|表明|中|为|是)", cap):
+    fw_trans = str.maketrans("０１２３４５６７８９", "0123456789")
+    norm_raw = raw.translate(fw_trans)
+
+    # Filter out TOC / List-of-Figures dotted lines and front-matter figure indexes
+    body_lines_clean = []
+    skip_toc = False
+    for ln in norm_raw.splitlines():
+        s = ln.strip()
+        if re.match(r"^(?:#*\s*)?(?:图目录|表目录|插图清单|表格清单)\s*$", s):
+            skip_toc = True
             continue
-        declared_figs.add(fid)
-        caption_lines.add(full_ln)
-        if len(cap) < 8:
-            terse.append(f"图{fid}: {m.group(3).strip()[:30]}")
-    if declared_figs:
-        body_lines = [ln for ln in raw.splitlines() if ln not in caption_lines]
-        body_no_caps = "\n".join(body_lines)
-        cited_figs = set(re.findall(r"图\s*(\d+(?:[\.\-]\d+)?)", body_no_caps))
-        for fn in sorted(declared_figs - cited_figs):
-            orphans.append(f"图{fn}未在正文引用")
-        for fn in sorted(cited_figs - declared_figs):
-            orphans.append(f"正文引用图{fn}但缺图题")
+        if skip_toc and re.match(r"^(?:#*\s*)?(?:第\s*[1一]\s*章|\d+\s+引言|主要符号)", s):
+            skip_toc = False
+        if skip_toc or re.search(r"(?:\.{4,}|…{2,})\s*\d+\s*$", s):
+            continue
+        body_lines_clean.append(ln)
+    scan_txt = "\n".join(body_lines_clean)
+
+    prose_skip = re.compile(
+        r"^(?:所示|可见|可知|分别|如图|如表|结果(?:显示|表明|可见|为)|中(?:的|所)|为|是|与|和|及|的|展示|显示|给出|描述|表明|说明|反映|表现|及图|和图)"
+    )
+
+    for prefix, label in [("图", "图"), ("表", "表")]:
+        declared = set()
+        caption_lines = set()
+        for m in re.finditer(rf"(?:^|\n)(\s*{prefix}\s*(\d+(?:[\.\-]\d+)?)\s+([^\n]+))", scan_txt):
+            full_ln = m.group(1)
+            fid = m.group(2)
+            cap_raw = m.group(3).strip()
+            cap = re.sub(r"\s+", "", cap_raw)
+            if prose_skip.match(cap) or re.match(r"^[(\[（]?[a-fA-F][)\]）]", cap_raw):
+                continue
+            declared.add(fid)
+            caption_lines.add(full_ln)
+            if prefix == "图" and len(cap) < 8:
+                terse.append(f"图{fid}: {cap_raw[:30]}")
+        if declared:
+            body_lines = [ln for ln in scan_txt.splitlines() if ln not in caption_lines]
+            body_no_caps = "\n".join(body_lines)
+            cited = set(re.findall(rf"{prefix}\s*(\d+(?:[\.\-]\d+)?)", body_no_caps))
+            for fn in sorted(declared - cited):
+                orphans.append(f"{label}{fn}未在正文引用")
+            for fn in sorted(cited - declared):
+                orphans.append(f"正文引用{label}{fn}但缺{label}题")
     return orphans, terse
+
+
+def check_zh_citation_loop(raw: str, ref_cnt: int) -> list[int]:
+    """Detect citation indices [N] in prose exceeding the detected reference list length."""
+    if ref_cnt <= 0:
+        return []
+    body = re.split(r"(?:^|\n)#*\s*参\s*考\s*文\s*献", raw, maxsplit=1)[0]
+    norm_body = body.translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    cited = set()
+    for grp in re.findall(r"[\[\［]\s*([\d,\s\-–]+)\s*[\]\］]", norm_body):
+        for part in re.split(r"[,，\s]+", grp):
+            m_rng = re.match(r"^(\d+)[\-–](\d+)$", part.strip())
+            if m_rng:
+                a, b = int(m_rng.group(1)), int(m_rng.group(2))
+                if 1 <= a <= b <= a + 30:
+                    cited.update(range(a, b + 1))
+            elif part.strip().isdigit():
+                k = int(part.strip())
+                if 1 <= k <= 500:
+                    cited.add(k)
+    return sorted(k for k in cited if k > ref_cnt)
 
 
 def check_abstract_body_numeric_consistency(abs_txt: str, raw: str) -> list[str]:
@@ -300,6 +345,14 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
     else:
         add("参考文献数量", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi} 篇")
         add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
+        oob_cites = check_zh_citation_loop(raw, ref_cnt)
+        add(
+            "文献序号引用闭环",
+            "WARN" if oob_cites else "PASS",
+            len(oob_cites),
+            "0 越界",
+            "越界编号: " + ",".join(f"[{x}]" for x in oob_cites[:6]) if oob_cites else "正文引用编号均落在参考文献表内",
+        )
         has_en_abs = bool(re.search(r"\bAbstract\b.*?\bKey\s*words\b", raw, re.S | re.I))
         add("英文双语摘要完整性", "PASS" if has_en_abs else "WARN", has_en_abs, "True", "中文核心与学位论文须配英文 Abstract 与 Key words")
 

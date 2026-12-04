@@ -28,7 +28,7 @@ eng-paper-skills/
 ├── LICENSE
 ├── .gitignore
 ├── tests/
-│   └── test_auditors.py           # Zero-dependency 12-suite test runner (.tex+\input/.bib/.md/.docx)
+│   └── test_auditors.py           # Zero-dependency 14-suite test runner (.tex+\input/.bib/.md/.docx)
 └── skills/
     ├── eng-paper-en/              # Pure English Skill (IEEE / Elsevier / Copernicus / arXiv LaTeX)
     │   ├── SKILL.md
@@ -46,7 +46,7 @@ eng-paper-skills/
     │   │   ├── ieee_ral_skeleton.tex
     │   │   └── mechanics_elsarticle_skeleton.tex
     │   └── scripts/
-    │       ├── audit_en.py                # Recursive \input{}, siunitx & subfigure-aware .tex/.bib auditor
+    │       ├── audit_en.py                # Recursive \input{}, BibTeX-key, booktabs & siunitx-aware auditor
     │       └── scaffold_en.py             # Modular LaTeX project scaffolder
     └── eng-paper-zh/              # 纯中文核心期刊与学位论文 Skill（机械工程学报/机器人/硕士学位论文等）
         ├── SKILL.md
@@ -64,8 +64,8 @@ eng-paper-skills/
         │   ├── zh_core_skeleton.md
         │   └── zh_thesis_skeleton.md      # 6 章工学硕士学位论文完整骨架
         └── scripts/
-            ├── audit_zh.py                # 零依赖中文质检脚本（支持 ZH-Core 与 ZH-Thesis 双赛道）
-            ├── md_to_zh_docx.py           # 零依赖 Markdown 转规范 Word 导出脚本（三线表+公式+列表+页码）
+            ├── audit_zh.py                # 零依赖中文质检脚本（含 GB/T 7714 序号引用闭环、双赛道与防误报图题校核）
+            ├── md_to_zh_docx.py           # 零依赖 Markdown 转规范 Word（三线表+行内/块级公式上下标+列表+页码）
             └── scaffold_zh.py             # 中文双轨项目脚手架生成器
 ```
 
@@ -102,7 +102,7 @@ python skills/eng-paper-zh/scripts/audit_zh.py thesis.docx --venue ZH-Thesis
 # Export Markdown draft to publication-ready Chinese Word (.docx with three-line tables, centered math, lists & page footer)
 python skills/eng-paper-zh/scripts/md_to_zh_docx.py draft.md manuscript.docx
 
-# Run the full 12-case verification suite
+# Run the full 14-case verification suite
 python tests/test_auditors.py
 ```
 

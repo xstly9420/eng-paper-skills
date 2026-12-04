@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-Automated end-to-end test suite (v5, 12 cases) for eng-paper-skills:
+Automated end-to-end test suite (v5.1, 14 cases) for eng-paper-skills:
   1) Good EN .tex + auto-detected external .bib + consistent Abstract-Body metrics
   2) Flawed EN .md manuscript
   3) Good ZH .docx binary manuscript
@@ -13,6 +13,8 @@ Automated end-to-end test suite (v5, 12 cases) for eng-paper-skills:
   10) scaffold_en.py (EN-Robotics & EN-Mechanics) -> audit_en.py zero-FAIL check
   11) scaffold_zh.py (ZH-Core & ZH-Thesis) + upgraded md_to_zh_docx ($$ math, lists, footer page num)
   12) siunitx (\SI/\qty/\num/\ang) + subfigure/\subfloat parsing + SKILL line bounds (<155)
+  13) BibTeX Key Sync, ieeeconf optional keywords & Booktabs table vertical-rule hygiene
+  14) ZH GB/T 7714 out-of-bounds citation loop & inline LaTeX math -> OOXML sup/sub rendering
 """
 import importlib.util
 import re
@@ -515,6 +517,73 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertEqual(find_check(res, "Abstract-Body Numeric Consistency")["status"], "PASS")
             self.assertEqual(find_check(res, "Caption Completeness (>=6 words)")["status"], "PASS")
             self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
+
+    def test_13_bib_key_sync_and_table_hygiene(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            (td / "refs.bib").write_text(
+                "\n".join(f"@article{{valid{i}, author={{A{i}}}, title={{T{i}}}, journal={{IEEE RA-L}}, year={{2024}}}}" for i in range(1, 26)),
+                encoding="utf-8",
+            )
+            tex = td / "main.tex"
+            tex.write_text(
+                "\\documentclass[letterpaper, 10pt, conference]{ieeeconf}\n"
+                "\\title{Compact Control Framework for Wheeled Quadrupeds on Steep Granular Slopes}\n"
+                "\\begin{document}\n\\maketitle\n"
+                "\\begin{abstract}\n"
+                "Navigating granular slopes challenges legged planners because rigid traction cones fail. "
+                "We formulate a slip-aware MPC loop verified across 15 trials with 24.5\\% error drop.\n"
+                "\\end{abstract}\n"
+                "\\section{Introduction}\n"
+                "Prior controllers\\cite{valid1,missing_ref_key} rely on static friction.\n"
+                "\\section{Results}\n"
+                "On holdout runs, tracking error drops by 24.5\\% (Table~\\ref{tab:bad}).\n"
+                "\\begin{table}[t]\\caption{Vertical rule check.}\\label{tab:bad}\n"
+                "\\begin{tabular}{|l|c|}\\hline A & B \\\\ \\hline \\end{tabular}\\end{table}\n"
+                "\\bibliography{refs}\n\\end{document}\n",
+                encoding="utf-8",
+            )
+            res = audit_en.audit(tex, venue="EN-Robotics")
+            self.assertEqual(find_check(res, "Keywords Count")["status"], "PASS")
+            self.assertEqual(find_check(res, "BibTeX Key Sync")["status"], "WARN")
+            self.assertIn("missing_ref_key", find_check(res, "BibTeX Key Sync")["note"])
+            self.assertEqual(find_check(res, "Booktabs Table Hygiene")["status"], "WARN")
+
+    def test_14_zh_citation_loop_and_math_docx_subscripts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            md_p = td / "zh_math.md"
+            docx_p = td / "zh_math.docx"
+            md_p.write_text(
+                "# 考虑雪地沉陷耦合法向刚度的四足控制研究\n\n"
+                "## 摘要\n针对压实雪面沉陷问题，建立含 $z_{\\text{res}}$ 与 $\\Delta t = 1\\,\\text{ms}$ 的动力学模型，使误差下降 24.5%。\n\n"
+                "**关键词**：四足机器人  雪地力学  模型预测控制  滑移抑制\n\n"
+                "## 0 引言\n"
+                "既有研究[1]与近期方法[99]尚未考虑应变率硬化效应。\n\n"
+                "## 4 结果分析\n"
+                "在 1 ms 步长下误差下降 24.5%（见表 1）。\n\n"
+                "表 1 不同方案误差汇总\n\n"
+                "| 方案 | 误差 (m/s) |\n"
+                "| :--- | :---: |\n"
+                "| **本文** | **0.12** |\n\n"
+                "![压实雪面测试示意图](fig1.png)\n\n"
+                "## 参考文献\n"
+                "[1] 作者A. 雪地机器人控制[J]. 机器人, 2024, 46(1): 1-8.\n",
+                encoding="utf-8",
+            )
+            res = audit_zh.audit(md_p, venue="ZH-Core")
+            self.assertEqual(find_check(res, "关键词数量")["value"], 4)
+            self.assertEqual(find_check(res, "关键词数量")["status"], "PASS")
+            self.assertEqual(find_check(res, "文献序号引用闭环")["status"], "WARN")
+            self.assertIn("[99]", find_check(res, "文献序号引用闭环")["note"])
+
+            md_to_docx.convert_md_to_docx(md_p, docx_p)
+            with zipfile.ZipFile(docx_p, "r") as z:
+                doc_xml = z.read("word/document.xml").decode("utf-8")
+            self.assertNotIn("$", doc_xml)
+            self.assertIn("Δ", doc_xml)
+            self.assertIn('<w:vertAlign w:val="subscript"/>', doc_xml)
+            self.assertIn("[插图占位：压实雪面测试示意图]", doc_xml)
 
 
 if __name__ == "__main__":

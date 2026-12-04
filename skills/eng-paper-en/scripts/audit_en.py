@@ -288,6 +288,13 @@ def extract_keywords(raw: str) -> list:
         re.S | re.I,
     )
     if not m:
+        m_cmd = re.search(r"\\keywords\s*\{", raw, re.I)
+        if m_cmd:
+            kw_brace, _ = extract_balanced_braces(raw, m_cmd.end() - 1)
+            kw_raw = re.sub(r"\\and\b|\\sep\b", ";", kw_brace)
+            kw_raw = strip_latex_noise(kw_raw)
+            return [k.strip(" .;·") for k in re.split(r"[;,·]", kw_raw) if len(k.strip(" .;·")) >= 2]
+    if not m:
         m = re.search(r"(?:^|\n)\s*(?:\*\*)?(?:Keywords|Key\s*words|Index Terms)(?:\*\*)?\s*[:.\-—]\s*([^\n]+)", raw, re.I)
     if not m:
         return []
@@ -297,26 +304,29 @@ def extract_keywords(raw: str) -> list:
     return [k.strip(" .;·") for k in re.split(r"[;,·]", kw_raw) if len(k.strip(" .;·")) >= 2]
 
 
-def parse_bib_files(bib_paths: list[Path]) -> tuple[int, float]:
+def parse_bib_files(bib_paths: list[Path]) -> tuple[int, float, set[str]]:
     entries = 0
     years = []
+    keys = set()
     for bp in bib_paths:
         if not bp.exists():
             continue
         btxt = bp.read_text(encoding="utf-8", errors="ignore")
-        entries += len(re.findall(r"(?:^|\n)\s*@(?!comment|preamble|string)[a-zA-Z]+\s*\{", btxt, re.I))
+        for km in re.finditer(r"(?:^|\n)\s*@(?!comment|preamble|string)[a-zA-Z]+\s*\{\s*([^,\s\}]+)", btxt, re.I):
+            entries += 1
+            keys.add(km.group(1).strip())
         for ym in re.findall(r"\byear\s*=\s*[\{\"']?\s*(19[5-9]\d|20[0-2]\d)\s*[\}\"']?", btxt, re.I):
             yi = int(ym)
             if yi <= 2026:
                 years.append(yi)
     rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
-    return entries, round(rec, 3)
+    return entries, round(rec, 3), keys
 
 
-def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | None) -> tuple[int, float, str]:
+def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | None) -> tuple[int, float, str, set[str]]:
     if explicit_bib is not None:
-        cnt, rec = parse_bib_files([explicit_bib])
-        return cnt, rec, f"bib:{explicit_bib.name}"
+        cnt, rec, keys = parse_bib_files([explicit_bib])
+        return cnt, rec, f"bib:{explicit_bib.name}", keys
 
     if ext == ".tex":
         bib_names = []
@@ -338,24 +348,25 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
                         existing.append(c)
                         break
             if existing:
-                cnt, rec = parse_bib_files(existing)
-                return cnt, rec, "auto-bib:" + ",".join(bp.name for bp in existing)
+                cnt, rec, keys = parse_bib_files(existing)
+                return cnt, rec, "auto-bib:" + ",".join(bp.name for bp in existing), keys
 
+        bib_keys = set(re.findall(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}", raw))
         bibs = re.findall(r"\\bibitem\b", raw)
         if bibs:
             years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", raw[raw.find("\\bibitem"):]) if int(y) <= 2026]
             rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
-            return len(bibs), round(rec, 3), "inline-bibitem"
+            return len(bibs), round(rec, 3), "inline-bibitem", bib_keys
 
     m = re.search(r"(?:^|\n)#*\s*(?:References|REFERENCES)\s*:?\s*\n(.*)", raw, re.S)
     if not m:
-        return 0, 0.0, "none"
+        return 0, 0.0, "none", set()
     rtxt = m.group(1)
     bnums = re.findall(r"(?:^|\n)\s*\[(\d{1,3})\]", rtxt)
     cnt = max(int(x) for x in bnums) if bnums else len([ln for ln in rtxt.splitlines() if len(ln.strip()) >= 20])
     years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
     rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
-    return cnt, round(rec, 3), "inline-text"
+    return cnt, round(rec, 3), "inline-text", set()
 
 
 def _strip_subfigures(blk: str) -> str:
@@ -399,9 +410,9 @@ def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[s
                 for lbl in lbls:
                     if lbl.startswith(("sec:", "eq:", "subsec:")):
                         continue
-                    # Check standard \ref{lbl} or short forms if label uses prefix fig:/tab:
+                    # Check standard \ref{lbl} or comma-separated \cref{a,b}
                     short = lbl.split(":", 1)[1] if ":" in lbl else lbl
-                    pat_ref = rf"\\{ref_macros}\{{[^}}]*(?:\b{re.escape(lbl)}\b|\b{re.escape(short)}\b)"
+                    pat_ref = rf"\\{ref_macros}\{{[^}}]*(?<![A-Za-z0-9_:\-])(?:{re.escape(lbl)}|{re.escape(short)})(?![A-Za-z0-9_:\-])"
                     if not re.search(pat_ref, raw):
                         orphans.append(f"{env}:{lbl}")
     else:
@@ -548,15 +559,44 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
 
     kws = extract_keywords(raw)
     klo, khi = cfg["kw_range"]
-    add("Keywords Count", "PASS" if klo <= len(kws) <= khi else "WARN", len(kws), f"{klo}-{khi}", ", ".join(kws[:6]))
+    is_ieeeconf = (ext == ".tex") and bool(re.search(r"\\documentclass(?:\[[^\]]*\])?\{ieeeconf\}", raw))
+    if is_ieeeconf and not kws:
+        add("Keywords Count", "PASS", 0, "optional", "Optional in ieeeconf conference template")
+    else:
+        add("Keywords Count", "PASS" if klo <= len(kws) <= khi else "WARN", len(kws), f"{klo}-{khi}", ", ".join(kws[:6]))
 
-    ref_cnt, rec_ratio, ref_src = extract_references(raw, ext, path, bib_path)
+    ref_cnt, rec_ratio, ref_src, bib_keys = extract_references(raw, ext, path, bib_path)
     rlo, rhi = cfg["ref_range"]
     if ref_cnt == 0:
         add("References Count", "WARN", 0, f"{rlo}-{rhi}", "No bibliography detected; pass --bib <file.bib> if external")
     else:
         add("References Count", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi}", ref_src)
         add("Recent 5-Year Share (2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
+
+    if ext == ".tex" and bib_keys:
+        cited_all = set()
+        for cm in re.findall(r"\\(?:cite\w*|Cite\w*)(?:\[[^\]]*\])*\{([^}]+)\}", raw):
+            for ck in cm.split(","):
+                if ck.strip():
+                    cited_all.add(ck.strip())
+        missing_bib_keys = sorted(cited_all - bib_keys)
+        add(
+            "BibTeX Key Sync",
+            "WARN" if missing_bib_keys else "PASS",
+            len(missing_bib_keys),
+            "0 undefined",
+            ", ".join(missing_bib_keys[:6]) if missing_bib_keys else "All cited keys found in bibliography",
+        )
+
+    if ext == ".tex":
+        vert_specs = [m.group(1) for m in re.finditer(r"\\begin\{tabular\*?\}(?:\{[^}]*\})?\{([^}]+)\}", raw) if "|" in m.group(1)]
+        add(
+            "Booktabs Table Hygiene",
+            "WARN" if vert_specs else "PASS",
+            len(vert_specs),
+            "0 vertical rules",
+            "Remove vertical grid lines (|) in favor of booktabs \\toprule/\\midrule/\\bottomrule" if vert_specs else "No vertical tabular grid lines",
+        )
 
     orphans, terse_caps = check_figures_tables_captions(raw, ext)
     add("Orphan Figures/Tables", "WARN" if orphans else "PASS", len(orphans), "0", ", ".join(orphans[:6]))

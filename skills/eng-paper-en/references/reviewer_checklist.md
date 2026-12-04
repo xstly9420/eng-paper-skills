@@ -10,8 +10,8 @@ Derived from empirical peer-review diagnostics (where figure/table clarity and a
 | :--- | :--- |
 | **"Figures/legends/units are hard to read or inconsistent."** | Verify every axis has physical symbol + SI unit, readable font size at column width, self-contained caption, and 100% prose-caption match. |
 | **"Is the MPC / WBC real-time feasible on onboard compute?"** | Report mean, p95, and max solver wall-clock time (ms) alongside CPU specs and control loop frequency (e.g., 200–500 Hz) in Setup/Results. |
-| **"Baseline comparison looks unfair or untuned."** | State explicitly how baseline gains/weights were tuned, and include an ablation removing only your novel module (`26.3%` baseline in robotics). |
-| **"Simulation pass does not prove hardware deployability."** | Bound conclusions honestly: separate simulated slope/disturbance trials from hardware flat-ground trials; include explicit Limitations (`69.3%` baseline). |
+| **"Baseline comparison looks unfair or untuned."** | State explicitly how baseline gains/weights were tuned, and include an ablation removing only your novel module (`28.0%` baseline in robotics). |
+| **"Simulation pass does not prove hardware deployability."** | Bound conclusions honestly: separate simulated slope/disturbance trials from hardware flat-ground trials; include explicit Limitations (`70.3%` baseline). |
 | **"Reduced-order quarter-car / single-leg model ignores roll-pitch coupling."** | Explicitly restrict claims to vertical heave / load-transfer dynamics and note 3D full-body coupling in Discussion/Limitations. |
 
 ---

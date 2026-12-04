@@ -1,14 +1,14 @@
 # Figures, Tables & Equations Craft Guide (`eng-paper-en`)
 
-Empirical micro-craft rules derived from **111 English domain-matched papers** (`EN-Robotics` n=73, `EN-Mechanics` n=38).
+Empirical micro-craft rules derived from **295 English domain-matched papers** (`EN-Robotics` n=237, `EN-Mechanics` n=58).
 
 ---
 
 ## 1. Figures & Multi-Panel Design
 
 - **Empirical Baselines**:
-  - Multi-panel `(a)/(b)/(c)` figures appear in **80.6%** of `EN-Robotics` papers and **71.1%** of `EN-Mechanics` papers.
-  - Median caption length is **19 words** in `EN-Robotics` and **24 words** (IQR 18–33.5) in `EN-Mechanics`.
+  - Multi-panel `(a)/(b)/(c)` figures appear in **78.0%** of `EN-Robotics` papers and **77.6%** of `EN-Mechanics` papers.
+  - Median caption length is **25.8 words** in `EN-Robotics` and **26.0 words** (IQR 19.5–55) in `EN-Mechanics`.
 - **Self-Contained Caption Formula**:
   `[What is shown] + [Operating condition / terrain / sample] + [Curve/marker legend or statistical window (mean ± std, n)]`
   - **Too terse (avoid)**: `Fig. 4. Tracking error results.`
@@ -21,7 +21,7 @@ Empirical micro-craft rules derived from **111 English domain-matched papers** (
 
 ## 2. Tables: Parameters vs. Comparisons
 
-- **Median Count**: **3 tables** (`EN-Robotics`) and **2.5 tables** (`EN-Mechanics`).
+- **Median Count**: **3 tables** (`EN-Robotics`) and **2 tables** (`EN-Mechanics`).
 - **Two Standard Table Roles**:
   1. **Setup / Parameter Matrix**: Robot mass/inertia, snow density ($\mathrm{kg/m^3}$), temperature ($^\circ\mathrm{C}$), fitted vs. holdout trial IDs.
   2. **Multi-Baseline Metrics Table**: Columns = metrics with units (`RMSE [m/s]`, `Solve Time [ms]`, `CoT [-]`); rows = baselines + ablations + proposed method. Bold the best result per column and include `mean ± std`.
@@ -31,7 +31,7 @@ Empirical micro-craft rules derived from **111 English domain-matched papers** (
 
 ## 3. Equations & Solver Reporting
 
-- **Empirical Density**: `EN-Robotics` uses a median of **28 numbered equations** (IQR 15–48) vs. **11 numbered equations** (IQR 5.8–22.8) in `EN-Mechanics`.
+- **Empirical Density**: `EN-Robotics` uses a median of **24.5 numbered equations** (IQR 12–39) vs. **14 numbered equations** (IQR 7.5–28) in `EN-Mechanics`.
 - **Notation Hygiene**:
   - Only number equations that are referenced in prose or represent primary laws/QP objectives.
   - If symbol count exceeds ~25, include a compact Nomenclature table (`6.9%–7.9%` of papers do so) or group frame conventions upfront.
@@ -41,4 +41,4 @@ Empirical micro-craft rules derived from **111 English domain-matched papers** (
 
 ## 4. Code & Video Availability
 
-- **44.4%** of recent `EN-Robotics` papers (and **23.7%** of `EN-Mechanics` papers) provide a repository or supplementary video link (`github.com` / project page). Place the link cleanly at the end of the Abstract or Introduction rather than burying it in Conclusion.
+- **46.6%** of `EN-Robotics` papers (and **22.4%** of `EN-Mechanics` papers) provide a repository or supplementary video link (`github.com` / project page). Place the link cleanly at the end of the Abstract or Introduction rather than burying it in Conclusion.
