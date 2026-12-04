@@ -39,12 +39,12 @@ Do not generate an entire paper in one pass. Advance strictly gate by gate:
 - Use `\usepackage{cite}` for IEEE `[1]` style or `natbib` (`\citep`/`\citet`) for Author-Year mechanics journals.
 
 ### Gate 4: Automated Audit & Cross-Skill Handoff
-1. Run the local zero-dependency auditor from this skill's directory:
+1. Run the local zero-dependency auditor (auto-detects `\bibliography{...}` or pass `--bib refs.bib`):
    ```bash
    python scripts/audit_en.py path/to/manuscript.tex --venue EN-Robotics
    ```
-2. Resolve every `FAIL` and `WARN` item (title/abstract bounds, leaked `[1]`/`Fig.` in abstract, AI clichés, code variable names, `Fig. X shows` openers).
-3. Route specialized tasks to companion skills if available:
+2. Resolve every `FAIL` and `WARN` item (title/abstract bounds, leaked `[1]`/`Fig.` in abstract, leftover `[VERIFY]`/`TODO` placeholders, Abstract-Conclusion copy overlap, AI clichés, code identifiers, `Fig. X shows` openers).
+3. Cross-check against `references/reviewer_checklist.md` and route specialized tasks to companion skills if available:
    - Reference & BibTeX verification -> `citation-audit`
    - Publication-grade vector plots -> `paper-figure` or `academic-plotting`
    - Adversarial reviewer critique -> `peer-review`
@@ -71,8 +71,12 @@ Do not generate an entire paper in one pass. Advance strictly gate by gate:
 | Task | File |
 | :--- | :--- |
 | Venue quotas, templates & citation rules | `references/venue_profiles.md` |
-| Section templates (01 Title -> 11 References) | `references/section_formulas.md` |
+| Section templates, phrase banks & rewrites | `references/section_formulas.md` |
 | Conclusion-first prose & AI-cliché blacklist | `references/style_and_anti_ai.md` |
 | Robotics / suspension / snow physics guardrails | `references/domain_guardrails.md` |
+| Common reviewer objections & preemptive fixes | `references/reviewer_checklist.md` |
 | 63 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
-| Automated `.tex`/`.md`/`.docx` auditor | `scripts/audit_en.py` |
+| Gate 2 Claim-Evidence ledger template | `templates/claim_evidence_matrix.md` |
+| IEEE RA-L / ICRA LaTeX starter | `templates/ieee_ral_skeleton.tex` |
+| Mechanics / Terramechanics `elsarticle` starter | `templates/mechanics_elsarticle_skeleton.tex` |
+| Automated `.tex`/`.md`/`.docx` + `.bib` auditor | `scripts/audit_en.py` |

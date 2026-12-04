@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 零依赖中文核心期刊稿件自动化质检脚本（eng-paper-zh）。
-支持 .md、.docx 与 .tex 草稿，依据中文核心期刊实证基线核查字数、格式与红线词汇。
+支持 .md、.docx 与 .tex 草稿，检查字数体例、占位符残留、摘要-结论雷同、AI 套话及专业术语红线。
 """
 import argparse
 import json
@@ -30,6 +30,7 @@ AI_CLICHES_ZH = [
     r"性能较为理想",
     r"在一定程度上有所改善",
     r"全新未见盲测",
+    r"具有广阔应用前景",
     r"不是.{1,25}而是",
 ]
 
@@ -41,6 +42,17 @@ CODE_LEAK_PATTERNS = [
     r"\bsim_v\d+\b",
     r"\bdata_raw\b",
     r"\bdiff\b",
+]
+
+PLACEHOLDER_PATTERNS = [
+    r"\[待补[^\]]*\]",
+    r"\[VERIFY\]",
+    r"\[X+%?\]",
+    r"\[TODO[^\]]*\]",
+    r"\bTODO\b",
+    r"\bTBD\b",
+    r"XX%",
+    r"\?\?\?",
 ]
 
 
@@ -77,7 +89,16 @@ def extract_title(raw: str) -> str:
 
 def extract_abstract(raw: str) -> str:
     m = re.search(
-        r"(?:^|\n)#*\s*摘\s*要\s*[：:]?\s*\n?(.*?)(?=\n\s*(?:#+ |\*\*)?(?:关键词|中图分类号|0\s*引言|1\s*引言|Abstract))",
+        r"(?:^|\n)#*\s*摘\s*要\s*[：:]?\s*\n?(.*?)(?=\n\s*(?:#+ |\*\*)?(?:关键词|中图分类号|0\s*引言|1\s*引言|Abstract|English))",
+        raw,
+        re.S,
+    )
+    return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+
+def extract_conclusion(raw: str) -> str:
+    m = re.search(
+        r"(?:^|\n)#*\s*(?:\d+\s+)?结\s*论\s*[：:]?\s*\n(.*?)(?=\n#*\s*(?:参考文献|致谢)|$)",
         raw,
         re.S,
     )
@@ -85,14 +106,11 @@ def extract_abstract(raw: str) -> str:
 
 
 def extract_keywords(raw: str) -> list:
-    m = re.search(
-        r"关键词\s*[：:]?\s*(.*?)(?=\n\s*(?:#+ |中图分类号|0\s*引言|1\s*引言|Abstract|\n))",
-        raw,
-        re.S,
-    )
+    m = re.search(r"(?:^|\n)\s*(?:\*\*)?关键词(?:\*\*)?\s*[：:]\s*([^\n]+)", raw)
     if not m:
         return []
-    kw_raw = re.sub(r"\s+", " ", m.group(1)).strip()
+    kw_raw = re.sub(r"\*+", "", m.group(1))
+    kw_raw = re.sub(r"\s+", " ", kw_raw).strip()
     return [k.strip(" .;，；·") for k in re.split(r"[;；,，、]", kw_raw) if len(k.strip(" .;，；·")) >= 1]
 
 
@@ -106,6 +124,16 @@ def extract_references(raw: str) -> tuple[int, float]:
     years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
     rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
     return cnt, round(rec, 3)
+
+
+def cjk_bigram_jaccard(a: str, b: str) -> float:
+    ca = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", a)
+    cb = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", b)
+    if len(ca) < 10 or len(cb) < 10:
+        return 0.0
+    ba = {ca[i:i+2] for i in range(len(ca) - 1)}
+    bb = {cb[i:i+2] for i in range(len(cb) - 1)}
+    return round(len(ba & bb) / len(ba | bb), 3)
 
 
 def audit(path: Path) -> dict:
@@ -142,13 +170,19 @@ def audit(path: Path) -> dict:
         has_leak = bool(re.search(r"(\[\d+\]|［\d+］|图\s*\d+|表\s*\d+|Fig\.?\s*\d+)", abs_txt))
         add("摘要禁止文献/图表号", "FAIL" if has_leak else "PASS", has_leak, "False", "摘要禁止出现 [1] 或图/表编号")
 
-    # 3. 关键词
+    # 3. 摘要与结论雷同度
+    conc_txt = extract_conclusion(raw)
+    if abs_txt and conc_txt:
+        ov = cjk_bigram_jaccard(abs_txt, conc_txt)
+        add("摘要-结论雷同度", "WARN" if ov > 0.55 else "PASS", ov, "<=0.55", "结论应提炼已验证机理与核心指标，避免复写摘要")
+
+    # 4. 关键词
     kws = extract_keywords(raw)
     klo, khi = BASELINES["kw_range"]
     k_status = "PASS" if klo <= len(kws) <= khi else ("FAIL" if not kws else "WARN")
     add("关键词数量", k_status, len(kws), f"{klo}-{khi} 个", "；".join(kws[:6]))
 
-    # 4. 参考文献
+    # 5. 参考文献
     ref_cnt, rec_ratio = extract_references(raw)
     rlo, rhi = BASELINES["ref_range"]
     if ref_cnt == 0:
@@ -157,15 +191,27 @@ def audit(path: Path) -> dict:
         add("参考文献数量", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi} 篇")
         add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= BASELINES["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(BASELINES['recency_min']*100)}%")
 
-    # 5. AI 套话与禁用句式
+    # 6. 占位符残留
+    ph_hits = [m.group(0) for pat in PLACEHOLDER_PATTERNS for m in re.finditer(pat, raw)]
+    add("未清理占位符", "FAIL" if ph_hits else "PASS", len(ph_hits), "0", "、".join(sorted(set(ph_hits))[:6]))
+
+    # 7. AI 套话与禁用句式
     ai_hits = [m.group(0) for pat in AI_CLICHES_ZH for m in re.finditer(pat, raw)]
     add("AI套话与禁用句式", "FAIL" if ai_hits else "PASS", len(ai_hits), "0", "、".join(sorted(set(ai_hits))[:8]))
 
-    # 6. 代码枚举词残留
+    # 8. 代码枚举词残留
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("代码枚举词残留", "FAIL" if code_hits else "PASS", len(code_hits), "0", "、".join(sorted(set(code_hits))[:8]))
 
-    # 7. “图X展示了”反模式
+    # 9. 雪力学易混术语检查（干雪压实勿用“饱和度”）
+    sat_hits = []
+    for m in re.finditer(r".{0,15}雪.{0,12}饱和度.{0,15}", raw):
+        ctx = m.group(0)
+        if not re.search(r"(含水|液态|融水|水饱和)", ctx):
+            sat_hits.append(ctx.strip())
+    add("物理术语误用(饱和度)", "WARN" if sat_hits else "PASS", len(sat_hits), "0", "干雪压实程度请用“相对密度/体积压实率/孔隙率”，勿用“饱和度”")
+
+    # 10. “图X展示了”反模式
     fig_openers = len(re.findall(r"(?:^|\n)\s*图\s*\d+\s*(?:展示|显示|给出|描述)了", raw))
     add("结果段首句结论先行", "WARN" if fig_openers else "PASS", fig_openers, "0", "首句应先给物理结论，将（图 X）放句尾")
 

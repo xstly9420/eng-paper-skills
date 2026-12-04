@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Zero-dependency English manuscript auditor for eng-paper-en.
-Supports .tex, .md, and .docx across EN-Robotics and EN-Mechanics tracks.
+Supports .tex (with external .bib auto-detection or --bib), .md, and .docx
+across EN-Robotics and EN-Mechanics tracks.
 """
 import argparse
 import json
@@ -44,6 +45,10 @@ AI_CLICHES = [
     r"\bseamlessly\b",
     r"\bholistic\b",
     r"\bsynergy\b",
+    r"\btapestry\b",
+    r"\btestament to\b",
+    r"\bunderscores?\b",
+    r"\bcrucial role\b",
 ]
 
 CODE_LEAK_PATTERNS = [
@@ -54,6 +59,17 @@ CODE_LEAK_PATTERNS = [
     r"\bsim_v\d+\b",
     r"\bdata_raw\b",
     r"\bdiff\b",
+]
+
+PLACEHOLDER_PATTERNS = [
+    r"\[VERIFY\]",
+    r"\[DATA_PENDING\]",
+    r"\[X+%?\]",
+    r"\[TODO[^\]]*\]",
+    r"\bTODO\b",
+    r"\bTBD\b",
+    r"\bXX%",
+    r"\?\?\?",
 ]
 
 
@@ -89,6 +105,7 @@ def extract_title(raw: str, ext: str) -> str:
         m = re.search(r"\\title\*?(?:\[[^\]]*\])?\{(.*?)\}", raw, re.S)
         if m:
             t = re.sub(r"\\[a-zA-Z]+\{([^}]*)\}", r"\1", m.group(1))
+            t = re.sub(r"\\(?:LARGE|Large|large|bf|bfseries)\b", "", t)
             return re.sub(r"\s+", " ", t).strip()
     for ln in raw.splitlines():
         s = ln.strip()
@@ -114,39 +131,105 @@ def extract_abstract(raw: str, ext: str) -> str:
     return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
 
 
+def extract_conclusion(raw: str, ext: str) -> str:
+    if ext == ".tex":
+        m = re.search(
+            r"\\section\*?\{Conclusions?\}(.*?)(?=\\section|\\begin\{thebibliography\}|\\bibliography|\\end\{document\})",
+            raw,
+            re.S | re.I,
+        )
+        if m:
+            return re.sub(r"\s+", " ", strip_latex_noise(m.group(1))).strip()
+    m = re.search(
+        r"(?:^|\n)#+\s*(?:[\dIVX]+\.?\s*)?Conclusions?\s*\n(.*?)(?=\n#+\s*(?:Acknowledgments?|References|Appendix)|$)",
+        raw,
+        re.S | re.I,
+    )
+    return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+
 def extract_keywords(raw: str) -> list:
     m = re.search(
-        r"(?:Keywords|Index Terms|\\begin\{IEEEkeywords\}|\\begin\{keyword\})\s*[:.\-—}\n]?\s*(.*?)(?=\n\s*(?:#+ |1\.|I\.|Introduction|\\end\{))",
+        r"\\begin\{(?:IEEEkeywords|keyword)\}(.*?)\\end\{(?:IEEEkeywords|keyword)\}",
         raw,
         re.S | re.I,
     )
     if not m:
+        m = re.search(r"(?:^|\n)\s*(?:\*\*)?(?:Keywords|Key\s*words|Index Terms)(?:\*\*)?\s*[:.\-—]\s*([^\n]+)", raw, re.I)
+    if not m:
         return []
     kw_raw = re.sub(r"\\sep", ";", m.group(1))
+    kw_raw = re.sub(r"\*+", "", kw_raw)
     kw_raw = re.sub(r"\s+", " ", kw_raw).strip()
     return [k.strip(" .;·") for k in re.split(r"[;,·]", kw_raw) if len(k.strip(" .;·")) >= 2]
 
 
-def extract_references(raw: str, ext: str) -> tuple[int, float]:
+def parse_bib_files(bib_paths: list[Path]) -> tuple[int, float]:
+    entries = 0
+    years = []
+    for bp in bib_paths:
+        if not bp.exists():
+            continue
+        btxt = bp.read_text(encoding="utf-8", errors="ignore")
+        entries += len(re.findall(r"(?:^|\n)\s*@(?!comment|preamble|string)[a-zA-Z]+\s*\{", btxt, re.I))
+        for ym in re.findall(r"\byear\s*=\s*[\{\"']?\s*(19[5-9]\d|20[0-2]\d)\s*[\}\"']?", btxt, re.I):
+            yi = int(ym)
+            if yi <= 2026:
+                years.append(yi)
+    rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
+    return entries, round(rec, 3)
+
+
+def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | None) -> tuple[int, float, str]:
+    if explicit_bib is not None:
+        cnt, rec = parse_bib_files([explicit_bib])
+        return cnt, rec, f"bib:{explicit_bib.name}"
+
     if ext == ".tex":
+        # Auto-detect \bibliography{a,b} or \addbibresource{a.bib}
+        bib_names = []
+        for m in re.finditer(r"\\bibliography\{([^}]+)\}", raw):
+            for part in m.group(1).split(","):
+                p = part.strip()
+                if p:
+                    bib_names.append(p if p.endswith(".bib") else f"{p}.bib")
+        for m in re.finditer(r"\\addbibresource\{([^}]+)\}", raw):
+            p = m.group(1).strip()
+            if p:
+                bib_names.append(p)
+        if bib_names:
+            bib_paths = [doc_path.parent / bn for bn in bib_names]
+            existing = [bp for bp in bib_paths if bp.exists()]
+            if existing:
+                cnt, rec = parse_bib_files(existing)
+                return cnt, rec, "auto-bib:" + ",".join(bp.name for bp in existing)
+
         bibs = re.findall(r"\\bibitem\b", raw)
         if bibs:
             years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", raw[raw.find("\\bibitem"):]) if int(y) <= 2026]
             rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
-            return len(bibs), round(rec, 3)
+            return len(bibs), round(rec, 3), "inline-bibitem"
 
     m = re.search(r"(?:^|\n)#*\s*(?:References|REFERENCES)\s*:?\s*\n(.*)", raw, re.S)
     if not m:
-        return 0, 0.0
+        return 0, 0.0, "none"
     rtxt = m.group(1)
     bnums = re.findall(r"(?:^|\n)\s*\[(\d{1,3})\]", rtxt)
     cnt = max(int(x) for x in bnums) if bnums else len([ln for ln in rtxt.splitlines() if len(ln.strip()) >= 20])
     years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
     rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
-    return cnt, round(rec, 3)
+    return cnt, round(rec, 3), "inline-text"
 
 
-def audit(path: Path, venue: str) -> dict:
+def word_jaccard(a: str, b: str) -> float:
+    ta = set(re.findall(r"[a-zA-Z]{4,}", a.lower()))
+    tb = set(re.findall(r"[a-zA-Z]{4,}", b.lower()))
+    if not ta or not tb:
+        return 0.0
+    return round(len(ta & tb) / len(ta | tb), 3)
+
+
+def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     cfg = VENUE_BASELINES[venue]
     raw = load_text(path)
     ext = path.suffix.lower()
@@ -178,23 +261,39 @@ def audit(path: Path, venue: str) -> dict:
         has_leak = bool(re.search(r"(\[\d+\]|\[REF\]|\bFig\.?\s*\d+|\bFigure\s*\d+)", abs_txt))
         add("Abstract Forbidden Refs/Figs", "FAIL" if has_leak else "PASS", has_leak, "False", "No citations or figure tags inside Abstract")
 
+    conc_txt = extract_conclusion(raw, ext)
+    if abs_txt and conc_txt:
+        overlap = word_jaccard(abs_txt, conc_txt)
+        add("Abstract-Conclusion Overlap", "WARN" if overlap > 0.55 else "PASS", overlap, "<=0.55", "Conclusion should synthesize verified rules rather than paraphrase Abstract")
+
     kws = extract_keywords(raw)
     klo, khi = cfg["kw_range"]
     add("Keywords Count", "PASS" if klo <= len(kws) <= khi else "WARN", len(kws), f"{klo}-{khi}", ", ".join(kws[:6]))
 
-    ref_cnt, rec_ratio = extract_references(raw, ext)
+    ref_cnt, rec_ratio, ref_src = extract_references(raw, ext, path, bib_path)
     rlo, rhi = cfg["ref_range"]
     if ref_cnt == 0:
-        add("References Count", "WARN", 0, f"{rlo}-{rhi}", "No inline bibliography found (verify external .bib separately)")
+        add("References Count", "WARN", 0, f"{rlo}-{rhi}", "No bibliography detected; pass --bib <file.bib> if external")
     else:
-        add("References Count", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi}")
+        add("References Count", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi}", ref_src)
         add("Recent 5-Year Share (2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
+
+    ph_hits = [m.group(0) for pat in PLACEHOLDER_PATTERNS for m in re.finditer(pat, raw)]
+    add("Unresolved Placeholders", "FAIL" if ph_hits else "PASS", len(ph_hits), "0", ", ".join(sorted(set(ph_hits))[:6]))
 
     ai_hits = [m.group(0) for pat in AI_CLICHES for m in re.finditer(pat, raw, re.I)]
     add("AI Clichés", "FAIL" if ai_hits else "PASS", len(ai_hits), "0", ", ".join(sorted(set(ai_hits))[:8]))
 
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("Code Enum / Slang Leak", "FAIL" if code_hits else "PASS", len(code_hits), "0", ", ".join(sorted(set(code_hits))[:8]))
+
+    # Domain term trap: snow saturation (for compaction, use relative density/porosity)
+    sat_hits = []
+    for m in re.finditer(r".{0,25}\bsnow\s+saturation\b.{0,25}", raw, re.I):
+        ctx = m.group(0)
+        if not re.search(r"\b(water|liquid|wet|moisture)\b", ctx, re.I):
+            sat_hits.append(ctx.strip())
+    add("Snow Terminology Trap", "WARN" if sat_hits else "PASS", len(sat_hits), "0", "Use compaction ratio/relative density for dry snow instead of saturation")
 
     fig_openers = len(re.findall(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*\d+\s+(?:shows|illustrates|presents|depicts)\b", raw, re.I))
     add("Conclusion-First Opening", "WARN" if fig_openers else "PASS", fig_openers, "0", "State the physical conclusion first; place (Fig. X) at sentence end")
@@ -226,6 +325,7 @@ def main():
     ap = argparse.ArgumentParser(description="Audit English robotics/mechanics manuscripts.")
     ap.add_argument("file", help="Path to .tex, .md, or .docx file")
     ap.add_argument("--venue", choices=["EN-Robotics", "EN-Mechanics"], default="EN-Robotics")
+    ap.add_argument("--bib", help="Optional explicit path to .bib file")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -234,7 +334,8 @@ def main():
         print(f"File not found: {p}", file=sys.stderr)
         sys.exit(2)
 
-    res = audit(p, args.venue)
+    bib_p = Path(args.bib) if args.bib else None
+    res = audit(p, args.venue, bib_p)
     print(json.dumps(res, indent=2) if args.json else format_md(res))
     sys.exit(1 if res["fail"] > 0 else 0)
 

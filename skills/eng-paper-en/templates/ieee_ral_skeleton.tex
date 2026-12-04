@@ -1,0 +1,60 @@
+\documentclass[letterpaper, 10pt, conference]{ieeeconf}
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{hyperref}
+
+\title{\LARGE \bf
+<ACRONYM>: <Core Method> for <Target Robot> on <Terrain/Condition>
+}
+
+\author{First Author$^{1}$ and Second Author$^{2}$%
+\thanks{$^{1}$Affiliation and email.}%
+}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+\begin{abstract}
+% 150-200 words, 7-9 sentences. No citations [1], no Fig. calls, include >=1 numeric gain.
+[Context: Operational challenge on target terrain.]
+[Gap: Why existing rigid/nominal methods fail.]
+[Approach: Named framework and core mathematical formulation.]
+[Validation: Simulator/hardware trials and exact quantitative gains.]
+[Significance: Real-time feasibility and scope boundary.]
+\end{abstract}
+
+\begin{IEEEkeywords}
+quadruped robot; model predictive control; deformable terrain; state estimation; slip mitigation
+\end{IEEEkeywords}
+
+\section{Introduction}
+% 4 paragraphs: Motivation -> Taxonomy of prior work -> Gap & proposed solution -> Contributions (2-3 bullets) + brief roadmap.
+
+\section{Preliminaries and Problem Formulation}
+% Declare coordinate frames {W}, {B}, {C}, state vector ordering, and physical assumptions before equations.
+
+\section{Proposed Framework}
+% Start with System Architecture figure, walk through Input-Processing-Output signal chain, then formalize equations and solver constraints.
+
+\section{Simulation and Experimental Setup}
+% State simulator version, solver, hardware, and sensor rates ONCE. Present Test Matrix table separating fitted vs. holdout conditions.
+
+\section{Results and Discussion}
+% Open every paragraph with the quantitative finding; place (Fig. X) at sentence end. Corroborate anomalies across independent channels and state bounded limitations.
+
+\section{Conclusion}
+% 150-200 words. Do not copy Abstract. Recap scope -> 2-3 verified physical findings -> 1-sent bounded future work.
+
+\section*{Acknowledgment}
+% Funding grants and institutional support.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

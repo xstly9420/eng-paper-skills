@@ -29,6 +29,8 @@ eng-paper-skills/
 ├── README.md
 ├── LICENSE
 ├── .gitignore
+├── tests/
+│   └── test_auditors.py           # Zero-dependency end-to-end test suite (.tex/.bib/.md/.docx)
 └── skills/
     ├── eng-paper-en/              # Pure English Skill (IEEE / Elsevier / Copernicus / arXiv LaTeX)
     │   ├── SKILL.md
@@ -37,9 +39,14 @@ eng-paper-skills/
     │   │   ├── section_formulas.md
     │   │   ├── style_and_anti_ai.md
     │   │   ├── domain_guardrails.md
+    │   │   ├── reviewer_checklist.md
     │   │   └── benchmarks_en.md   # 63 curated EN domain benchmark papers
+    │   ├── templates/
+    │   │   ├── claim_evidence_matrix.md
+    │   │   ├── ieee_ral_skeleton.tex
+    │   │   └── mechanics_elsarticle_skeleton.tex
     │   └── scripts/
-    │       └── audit_en.py        # Zero-dependency EN manuscript auditor (.tex/.md/.docx)
+    │       └── audit_en.py        # Zero-dependency EN manuscript + external .bib auditor
     └── eng-paper-zh/              # 纯中文核心期刊 Skill（机械工程学报/机器人/农业机械学报等）
         ├── SKILL.md
         ├── references/
@@ -47,7 +54,11 @@ eng-paper-skills/
         │   ├── section_formulas.md
         │   ├── style_and_anti_ai.md
         │   ├── domain_guardrails.md
+        │   ├── reviewer_checklist.md
         │   └── benchmarks_zh.md   # 9 篇中文核心对口标杆文献
+        ├── templates/
+        │   ├── claim_evidence_matrix_zh.md
+        │   └── zh_core_skeleton.md
         └── scripts/
             └── audit_zh.py        # 零依赖中文稿件质检脚本（.md/.docx/.tex）
 ```
@@ -77,11 +88,11 @@ cp -r eng-paper-skills/skills/eng-paper-zh ~/.agents/skills/
 
 ### English Manuscripts (`eng-paper-en`)
 - Prompt your agent: *"Use `eng-paper-en` to design the Claim-Evidence Matrix and draft Section III in LaTeX for IEEE RA-L."*
-- Run automated pre-submission audit:
+- Run automated pre-submission audit (auto-detects `\bibliography{...}` or accepts `--bib`):
   ```bash
   python skills/eng-paper-en/scripts/audit_en.py path/to/paper.tex --venue EN-Robotics
   # Or for snow/soil/terramechanics journals:
-  python skills/eng-paper-en/scripts/audit_en.py path/to/paper.tex --venue EN-Mechanics
+  python skills/eng-paper-en/scripts/audit_en.py path/to/paper.tex --venue EN-Mechanics --bib refs.bib
   ```
 
 ### 中文核心期刊 (`eng-paper-zh`)
@@ -90,6 +101,11 @@ cp -r eng-paper-skills/skills/eng-paper-zh ~/.agents/skills/
   ```bash
   python skills/eng-paper-zh/scripts/audit_zh.py path/to/manuscript.docx
   ```
+
+### Run Automated Verification Suite
+```bash
+python tests/test_auditors.py
+```
 
 ---
 

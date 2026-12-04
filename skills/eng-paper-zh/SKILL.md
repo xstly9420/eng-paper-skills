@@ -38,12 +38,12 @@ description: 面向四足机器人、轮腿主动悬架、控制与多体动力�
 - 工程推导顺序固定：**物理含义 → 输入—处理—输出信号链 → 坐标系与物理假设 → 动力学/控制方程与单位**。
 
 ### Gate 4：本地质检与跨技能联动
-1. 运行中文专用零依赖质检脚本：
+1. 运行中文专用零依赖质检脚本（自动核查字数、冒号、摘要泄密、占位符、雷同度及红线词）：
    ```bash
    python scripts/audit_zh.py path/to/manuscript.docx
    ```
-2. 逐条消除 `FAIL` 与 `WARN`（摘要泄密、`[1]`/`图 1` 误入摘要、禁用冒号、AI 套话、代码枚举名、“图 X 展示了……”开头）。
-3. 按需联动调用 `citation-audit`（核对 GB/T 7714 著录与上下文支撑）、`paper-figure`（绘制刊物级矢量图）、`peer-review`（模拟外审专家评审）。
+2. 逐条消除 `FAIL` 与 `WARN`（摘要泄密、`[1]`/`图 1` 误入摘要、未清理占位符、`TODO`、禁用冒号、AI 套话、代码枚举名、“图 X 展示了……”开头）。
+3. 对照 `references/reviewer_checklist.md` 自查，并按需联动调用 `citation-audit`、`paper-figure`、`peer-review`。
 
 ---
 
@@ -67,8 +67,11 @@ description: 面向四足机器人、轮腿主动悬架、控制与多体动力�
 | 使用场景 | 对应文件（相对本技能目录） |
 | :--- | :--- |
 | 中文核心期刊量化基线与 Word/GB/T 7714 排版规范 | `references/venue_profiles.md` |
-| 从题目到参考文献 01–11 节结构公式与中文范例句型 | `references/section_formulas.md` |
+| 从题目到参考文献 01–11 节公式、句型库与改写范例 | `references/section_formulas.md` |
 | 顶刊中文行文规范、去 AI 腔词表与术语纠偏 | `references/style_and_anti_ai.md` |
 | 四足/轮腿/主动悬架/雪地力学物理与实验边界红线 | `references/domain_guardrails.md` |
+| 国内一级学报外审专家高频质疑自查清单 | `references/reviewer_checklist.md` |
 | 中文核心期刊对口标杆文献清单（9 篇） | `references/benchmarks_zh.md` |
+| Gate 2 中文“论点—证据”账本模板 | `templates/claim_evidence_matrix_zh.md` |
+| 中文一级学报完整撰稿骨架（含双语摘要与文献示例） | `templates/zh_core_skeleton.md` |
 | 零依赖中文稿件质检脚本（支持 `.md`/`.docx`/`.tex`） | `scripts/audit_zh.py` |
