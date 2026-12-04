@@ -1,9 +1,9 @@
-# Curated English Domain Benchmarks (n=192, 2010–2026)
+# Curated English Domain Benchmarks (n=295, 2010–2026)
 
 Grouped by research track for structural alignment and style calibration.
 
 
-## 1. Quadruped Locomotion & Control (n=91)
+## 1. Quadruped Locomotion & Control (n=190)
 
 | ID | Year | Venue | Title | Pages / Figs / Tbls / Refs |
 | :--- | :---: | :--- | :--- | :---: |
@@ -98,6 +98,105 @@ Grouped by research track for structural alignment and style calibration.
 | E089 | 2026 | arXiv | E2DRL: End-to-End Differentiable Reinforcement Learning for 3D Obstacle Avoidance in Quadruped Robots | 13p / 13F / 0T / 30R |
 | E090 | 2026 | arXiv | Predictive Safety Curricula for Robust Legged Locomotion | 12p / 6F / 2T / 31R |
 | E091 | 2026 | arXiv | SABER: Learning Attention-based Semantic Affordance for Legged Locomotion | 11p / 9F / 0T / 36R |
+| E092 | 2026 | arXiv | Energy-Efficient Quadruped Locomotion with Compliant Feet | 13p / 7F / 4T / 55R |
+| E093 | 2026 | arXiv | Feeling Through the Load: Compliant Quadruped Locomotion under Payload Interactions | 12p / 4F / 4T / 28R |
+| E094 | 2026 | arXiv | The Quadruped Soft Tail: Compliant Grasping and Swabbing for Contamination Surveys in Harsh Environments | 12p / 6F / 0T / 36R |
+| E095 | 2025 | arXiv | Versatile, Robust, and Explosive Locomotion with Rigid and Articulated Compliant Quadrupeds | 28p / 25F / 2T / 82R |
+| E096 | 2026 | arXiv | A Deployable Bio-inspired Compliant Leg Design for Enhanced Leaping in Quadruped Robots | 7p / 10F / 0T / 23R |
+| E097 | 2025 | arXiv | SAC-Loco: Safe and Adjustable Compliant Quadrupedal Locomotion | 12p / 8F / 5T / 20R |
+| E098 | 2025 | arXiv | Compliant Control of Quadruped Robots for Assistive Load Carrying | 14p / 20F / 0T / 28R |
+| E099 | 2020 | arXiv | Populations of Spiking Neurons for Reservoir Computing: Closed Loop Control of a Compliant Quadruped | 7p / 8F / 4T / 26R |
+| E100 | 2026 | arXiv | Exploring Nonlinear Body Oscillations for Natural Quadruped Gaits | 25p / 5F / 5T / 75R |
+| E101 | 2025 | arXiv | Stable and Robust SLIP Model Control via Energy Conservation-Based Feedback Cancellation for Quadrupedal Applications | 9p / 8F / 0T / 29R |
+| E102 | 2025 | arXiv | Signal Temporal Logic Compliant Co-design of Planning and Control | 13p / 2F / 0T / 25R |
+| E103 | 2025 | arXiv | HAC-LOCO: Learning Hierarchical Active Compliance Control for Quadruped Locomotion under Continuous External Disturbances | 10p / 7F / 3T / 22R |
+| E104 | 2026 | arXiv | ZiMPedance: Impedance-Aware ZMP Modeling and Control for Payload Carrying with Quadruped Robots | 13p / 6F / 5T / 31R |
+| E105 | 2018 | arXiv | Oncilla robot: a versatile open-source quadruped research robot with compliant pantograph legs | 18p / 12F / 0T / 41R |
+| E106 | 2026 | arXiv | Experience-Driven Continual Learning of Terrain Traversability for Quadruped Robots | 11p / 4F / 3T / 29R |
+| E107 | 2026 | arXiv | DR-VLA: Learning Human-Like Quadruped Navigation from Egocentric Web Videos via Domain-Invariant Scene Representations | 17p / 6F / 4T / 97R |
+| E108 | 2026 | arXiv | Constraint-Aware Diffusion Priors for High-Fidelity and Versatile Quadruped Locomotion | 10p / 8F / 0T / 34R |
+| E109 | 2026 | arXiv | Task-Space Motion-Force Nonlinear Model Predictive Control for Precise and Compliant Control under Uncertainties | 14p / 6F / 1T / 31R |
+| E110 | 2022 | arXiv | Flying Trot Control Method for Quadruped Robot Based on Trajectory Planning | 16p / 20F / 4T / 20R |
+| E111 | 2025 | arXiv | Gait Transitions in Load-Pulling Quadrupeds: Insights from Sled Dogs and a Minimal SLIP Model | 18p / 7F / 3T / 42R |
+| E112 | 2023 | arXiv | A Novel Lockable Spring-loaded Prismatic Spine to Support Agile Quadrupedal Locomotion | 12p / 9F / 0T / 64R |
+| E113 | 2025 | arXiv | An adaptive hierarchical control framework for quadrupedal robots in planetary exploration | 8p / 4F / 1T / 14R |
+| E114 | 2022 | arXiv | PrePARE: Predictive Proprioception for Agile Failure Event Detection in Robotic Exploration of Extreme Terrains | 9p / 8F / 0T / 20R |
+| E115 | 2026 | arXiv | MUSBRIC: LEGO-Compatible Pneumatic Muscle Bricks for Reconfigurable Musculoskeletal Robots | 9p / 6F / 3T / 23R |
+| E116 | 2024 | arXiv | A Fast Online Omnidirectional Quadrupedal Jumping Framework Via Virtual-Model Control and Minimum Jerk Trajectory Generation | 10p / 5F / 2T / 24R |
+| E117 | 2025 | arXiv | SPARC: Spine with Prismatic And Revolute Compliance for Faster Quadrupedal Bounding | 10p / 8F / 0T / 34R |
+| E118 | 2026 | arXiv | Safe Whole-Body Loco-Manipulation via Combined Model and Learning-based Control | 11p / 6F / 2T / 22R |
+| E119 | 2025 | arXiv | Tightly-Coupled LiDAR-IMU-Leg Odometry with Online Learned Leg Kinematics Incorporating Foot Tactile Information | 11p / 8F / 2T / 20R |
+| E120 | 2019 | arXiv | Planning and Execution of Dynamic Whole-Body Locomotion for a Hydraulic Quadruped on Challenging Terrain | 10p / 8F / 1T / 20R |
+| E121 | 2025 | arXiv | Integrating Trajectory Optimization and Reinforcement Learning for Quadrupedal Jumping with Terrain-Adaptive Landing | 9p / 11F / 0T / 29R |
+| E122 | 2022 | arXiv | A Whole-Body Controller Based on a Simplified Template for Rendering Impedances in Quadruped Manipulators | 11p / 8F / 0T / 26R |
+| E123 | 2022 | arXiv | Multi-segmented Adaptive Feet for Versatile Legged Locomotion in Natural Terrain | 11p / 10F / 2T / 58R |
+| E124 | 2018 | arXiv | Anytime Hybrid Driving-Stepping Locomotion Planning | 10p / 19F / 0T / 21R |
+| E125 | 2026 | arXiv | IsaacIPC: Coupling High-Fidelity Simulation and Realistic Rendering for Contact-Rich Robotic Systems | 10p / 13F / 1T / 44R |
+| E126 | 2024 | arXiv | Learning Force Control for Legged Manipulation | 10p / 4F / 0T / 43R |
+| E127 | 2024 | arXiv | Learning the 3D Fauna of the Web | 17p / 15F / 4T / 81R |
+| E128 | 2025 | arXiv | A Biomimetic Vertebraic Soft Robotic Tail for High-Speed, High-Force Dynamic Maneuvering | 18p / 19F / 5T / 47R |
+| E129 | 2020 | arXiv | Stance Control Inspired by Cerebellum Stabilizes Reflex-Based Locomotion on HyQ Robot | 9p / 8F / 0T / 35R |
+| E130 | 2021 | arXiv | Hybrid leg compliance enables robots to operate with sensorimotor delays and low control update frequencies | 13p / 8F / 0T / 37R |
+| E131 | 2023 | arXiv | DecAP: Decaying Action Priors for Accelerated Imitation Learning of Torque-Based Legged Locomotion Policies | 9p / 7F / 0T / 26R |
+| E132 | 2024 | arXiv | Identifying Terrain Physical Parameters from Vision -- Towards Physical-Parameter-Aware Locomotion and Navigation | 10p / 12F / 2T / 34R |
+| E133 | 2023 | arXiv | EVORA: Deep Evidential Traversability Learning for Risk-Aware Off-Road Autonomy | 25p / 24F / 2T / 59R |
+| E134 | 2024 | arXiv | Reachability Analysis for Black-Box Dynamical Systems | 13p / 4F / 1T / 41R |
+| E135 | 2026 | arXiv | ReKAP: Residual Koopman Adaptation of Pretrained World Models | 14p / 7F / 9T / 46R |
+| E136 | 2023 | arXiv | Perceptive Locomotion through Whole-Body MPC and Optimal Region Selection | 21p / 16F / 2T / 61R |
+| E137 | 2024 | arXiv | CROSS-GAiT: Cross-Attention-Based Multimodal Representation Fusion for Parametric Gait Adaptation in Complex Terrains | 12p / 5F / 0T / 50R |
+| E138 | 2023 | arXiv | Geometrically Modulable Gait Design for Quadrupeds | 13p / 6F / 0T / 42R |
+| E139 | 2023 | arXiv | SAOR: Single-View Articulated Object Reconstruction | 17p / 15F / 0T / 73R |
+| E140 | 2024 | arXiv | DualPM: Dual Posed-Canonical Point Maps for 3D Shape and Pose Reconstruction | 15p / 9F / 3T / 91R |
+| E141 | 2026 | arXiv | Isaac Sim-to-Real: Reinforcement Learning based Locomotion for Quadrupeds | 8p / 5F / 3T / 37R |
+| E142 | 2024 | arXiv | MASQ: Multi-Agent Reinforcement Learning for Single Quadruped Robot Locomotion | 9p / 7F / 0T / 55R |
+| E143 | 2022 | arXiv | Saving the Limping: Fault-tolerant Quadruped Locomotion via Reinforcement Learning | 11p / 8F / 2T / 44R |
+| E144 | 2026 | arXiv | Towards Torque-Driven Reinforcement Learning for Quadruped Locomotion | 7p / 4F / 3T / 14R |
+| E145 | 2021 | arXiv | Quadruped Locomotion on Non-Rigid Terrain using Reinforcement Learning | 9p / 6F / 1T / 35R |
+| E146 | 2026 | arXiv | Neuromorphic Reinforcement Learning for Quadruped Locomotion Control on Uneven Terrain | 28p / 10F / 0T / 42R |
+| E147 | 2025 | arXiv | Unified Locomotion Transformer with Simultaneous Sim-to-Real Transfer for Quadrupeds | 10p / 4F / 5T / 31R |
+| E148 | 2025 | arXiv | PALo: Learning Posture-Aware Locomotion for Quadruped Robots | 11p / 9F / 1T / 44R |
+| E149 | 2025 | arXiv | Hierarchical Reinforcement Learning and Value Optimization for Challenging Quadruped Locomotion | 8p / 6F / 0T / 22R |
+| E150 | 2018 | arXiv | Sim-to-Real: Learning Agile Locomotion For Quadruped Robots | 12p / 9F / 0T / 56R |
+| E151 | 2019 | arXiv | Hierarchical Reinforcement Learning for Quadruped Locomotion | 8p / 9F / 0T / 17R |
+| E152 | 2023 | arXiv | SYNLOCO: Synthesizing Central Pattern Generator and Reinforcement Learning for Quadruped Locomotion | 9p / 9F / 4T / 31R |
+| E153 | 2024 | arXiv | MQE: Unleashing the Power of Interaction with Multi-agent Quadruped Environment | 9p / 4F / 3T / 49R |
+| E154 | 2024 | arXiv | Learning Quadruped Locomotion Using Differentiable Simulation | 11p / 7F / 4T / 36R |
+| E155 | 2021 | arXiv | Robust High-speed Running for Quadruped Robots via Deep Reinforcement Learning | 10p / 7F / 0T / 44R |
+| E156 | 2026 | arXiv | Agent-Driven Autonomous Reinforcement Learning Research: Iterative Policy Improvement for Quadruped Locomotion | 9p / 9F / 4T / 16R |
+| E157 | 2022 | arXiv | CPG-RL: Learning Central Pattern Generators for Quadruped Locomotion | 13p / 6F / 0T / 46R |
+| E158 | 2022 | arXiv | Visual CPG-RL: Learning Central Pattern Generators for Visually-Guided Quadruped Locomotion | 11p / 5F / 0T / 47R |
+| E159 | 2025 | arXiv | Bridge the Gap: Enhancing Quadruped Locomotion with Vertical Ground Perturbations | 9p / 7F / 0T / 34R |
+| E160 | 2025 | arXiv | KLEIYN : A Quadruped Robot with an Active Waist for Both Locomotion and Wall Climbing | 9p / 11F / 2T / 22R |
+| E161 | 2022 | arXiv | Safe Reinforcement Learning for Legged Locomotion | 14p / 5F / 0T / 43R |
+| E162 | 2024 | arXiv | Neural Circuit Architectural Priors for Quadruped Locomotion | 14p / 7F / 2T / 50R |
+| E163 | 2025 | arXiv | Beyond Robustness: Learning Unknown Dynamic Load Adaptation for Quadruped Locomotion on Rough Terrain | 8p / 8F / 5T / 20R |
+| E164 | 2024 | arXiv | Locomotion Generation for a Rat Robot based on Environmental Changes via Reinforcement Learning | 9p / 10F / 0T / 16R |
+| E165 | 2021 | arXiv | An Adaptive Control Algorithm for Quadruped Locomotion with Proprioceptive Linear Legs | 12p / 13F / 1T / 28R |
+| E166 | 2023 | arXiv | Controlling the Solo12 Quadruped Robot with Deep Reinforcement Learning | 14p / 7F / 4T / 45R |
+| E167 | 2025 | arXiv | Gait in Eight: Efficient On-Robot Learning for Omnidirectional Quadruped Locomotion | 11p / 7F / 0T / 40R |
+| E168 | 2026 | arXiv | Robust Quadruped Locomotion via Evolutionary Reinforcement Learning | 6p / 3F / 2T / 21R |
+| E169 | 2025 | arXiv | In-between Motion Generation Based Multi-Style Quadruped Robot Locomotion | 7p / 6F / 3T / 23R |
+| E170 | 2024 | arXiv | Offline Adaptation of Quadruped Locomotion using Diffusion Models | 9p / 4F / 0T / 35R |
+| E171 | 2024 | arXiv | PA-LOCO: Learning Perturbation-Adaptive Locomotion for Quadruped Robots | 12p / 7F / 5T / 40R |
+| E172 | 2024 | arXiv | A Novel Multi-Gait Strategy for Stable and Efficient Quadruped Robot Locomotion | 11p / 9F / 2T / 32R |
+| E173 | 2026 | arXiv | Open-DiffLoco: Open-Source Differentiable Learning for Deployable Blind Quadruped Locomotion | 10p / 5F / 0T / 21R |
+| E174 | 2026 | arXiv | SLowRL: Safe Low-Rank Adaptation Reinforcement Learning for Locomotion | 11p / 9F / 0T / 25R |
+| E175 | 2021 | arXiv | Learning Quadruped Locomotion Policies using Logical Rules | 10p / 12F / 2T / 32R |
+| E176 | 2019 | arXiv | Analytic Model for Quadruped Locomotion Task-Space Planning | 5p / 4F / 0T / 9R |
+| E177 | 2025 | arXiv | Minimizing Acoustic Noise: Enhancing Quiet Locomotion for Quadruped Robots in Indoor Applications | 10p / 6F / 2T / 33R |
+| E178 | 2022 | arXiv | Learning to Exploit Elastic Actuators for Quadruped Locomotion | 10p / 12F / 0T / 46R |
+| E179 | 2026 | arXiv | Energy-Efficient Gait Adaptation via Hierarchical Reinforcement Learning for Quadrupedal Locomotion Across Diverse Terrains | 9p / 10F / 0T / 26R |
+| E180 | 2026 | arXiv | Evaluation of an Actuated Spine in Agile Quadruped Locomotion | 4p / 8F / 0T / 16R |
+| E181 | 2024 | arXiv | Adaptive Energy Regularization for Autonomous Gait Transition and Energy-Efficient Quadruped Locomotion | 9p / 7F / 0T / 35R |
+| E182 | 2021 | arXiv | Learning multiple gaits of quadruped robot using hierarchical reinforcement learning | 8p / 8F / 0T / 27R |
+| E183 | 2023 | arXiv | A Real-World Quadrupedal Locomotion Benchmark for Offline Reinforcement Learning | 10p / 6F / 0T / 35R |
+| E184 | 2025 | arXiv | RANDPOL: Parameter-Efficient End-to-End Quadruped Locomotion via Randomized Policy Learning | 8p / 4F / 0T / 25R |
+| E185 | 2025 | arXiv | Fine-Tuning Hard-to-Simulate Objectives for Quadruped Locomotion: A Case Study on Total Power Saving | 10p / 6F / 0T / 59R |
+| E186 | 2025 | arXiv | Physics-informed Neural Network Predictive Control for Quadruped Locomotion | 10p / 5F / 0T / 31R |
+| E187 | 2022 | arXiv | Multi-Modal Legged Locomotion Framework with Automated Residual Reinforcement Learning | 12p / 8F / 0T / 41R |
+| E188 | 2025 | arXiv | GRoQ-LoCO: Generalist and Robot-agnostic Quadruped Locomotion Control using Offline Datasets | 10p / 16F / 6T / 20R |
+| E189 | 2025 | arXiv | Robust Reinforcement Learning-Based Locomotion for Resource-Constrained Quadrupeds with Exteroceptive Sensing | 9p / 5F / 0T / 30R |
+| E190 | 2025 | arXiv | Jump-Start Reinforcement Learning with Self-Evolving Priors for Extreme Monopedal Locomotion | 11p / 5F / 0T / 29R |
 
 ## 2. Wheel-Legged & Active Suspension (n=47)
 
@@ -151,7 +250,7 @@ Grouped by research track for structural alignment and style calibration.
 | E046 | 2020 | arXiv | Experimental Automatic Calibration of a Semi-Active Suspension Controller via Bayesian Optimization | 11p / 19F / 1T / 21R |
 | E047 | 2026 | arXiv | OmniQuad: a Wheeled-Legged Hybrid Robot with Omnidirectional Wheels | 20p / 27F / 4T / 59R |
 
-## 3. Snow & Deformable Terramechanics (n=54)
+## 3. Snow & Deformable Terramechanics (n=58)
 
 | ID | Year | Venue | Title | Pages / Figs / Tbls / Refs |
 | :--- | :---: | :--- | :--- | :---: |
@@ -209,3 +308,7 @@ Grouped by research track for structural alignment and style calibration.
 | E052 | 2023 | arXiv | Development of a stable two-phase contact MPM algorithm for saturated soil-structure interaction problems | 14p / 21F / 0T / 28R |
 | E053 | 2026 | arXiv | Inferring Soil Friction Angle from Robot Foot-Ground Force Histories: A Bayesian Inverse Approach to Proprioceptive Soil Sensing | 11p / 12F / 3T / 45R |
 | E054 | 2024 | arXiv | Modeling crack arrest in snow slab avalanches -- towards estimating avalanche release sizes | 20p / 13F / 1T / 56R |
+| E055 | 2023 | arXiv | Soft Soil Gait Planning and Control for Biped Robot using Deep Deterministic Policy Gradient Approach | 6p / 4F / 0T / 19R |
+| E056 | 2024 | arXiv | Are We Ready for Planetary Exploration Robots? The TAIL-Plus Dataset for SLAM in Granular Environments | 5p / 4F / 1T / 17R |
+| E057 | 2023 | arXiv | Learning Robust, Agile, Natural Legged Locomotion Skills in the Wild | 10p / 3F / 0T / 34R |
+| E058 | 2024 | arXiv | Constrained Skill Discovery: Quadruped Locomotion with Unsupervised Reinforcement Learning | 14p / 12F / 3T / 42R |

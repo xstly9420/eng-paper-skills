@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-Automated end-to-end test suite (v4, 9 cases) for eng-paper-skills:
+Automated end-to-end test suite (v5, 12 cases) for eng-paper-skills:
   1) Good EN .tex + auto-detected external .bib + consistent Abstract-Body metrics
   2) Flawed EN .md manuscript
   3) Good ZH .docx binary manuscript
@@ -10,6 +10,9 @@ Automated end-to-end test suite (v4, 9 cases) for eng-paper-skills:
   7) Abstract-Body numeric mismatch & mixed Unicode/LaTeX symbol hygiene
   8) ZH-Thesis mode audit (6-chapter engineering thesis baselines)
   9) md_to_zh_docx.py -> audit_zh.py full round-trip (three-line tables + superscripts)
+  10) scaffold_en.py (EN-Robotics & EN-Mechanics) -> audit_en.py zero-FAIL check
+  11) scaffold_zh.py (ZH-Core & ZH-Thesis) + upgraded md_to_zh_docx ($$ math, lists, footer page num)
+  12) siunitx (\SI/\qty/\num/\ang) + subfigure/\subfloat parsing + SKILL line bounds (<155)
 """
 import importlib.util
 import re
@@ -34,6 +37,8 @@ def load_module(name: str, path: Path):
 audit_en = load_module("audit_en", EN_SKILL / "scripts" / "audit_en.py")
 audit_zh = load_module("audit_zh", ZH_SKILL / "scripts" / "audit_zh.py")
 md_to_docx = load_module("md_to_zh_docx", ZH_SKILL / "scripts" / "md_to_zh_docx.py")
+scaffold_en = load_module("scaffold_en", EN_SKILL / "scripts" / "scaffold_en.py")
+scaffold_zh = load_module("scaffold_zh", ZH_SKILL / "scripts" / "scaffold_zh.py")
 
 
 def build_minimal_docx(out_path: Path, paragraphs: list[str]) -> None:
@@ -410,6 +415,106 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             res = audit_zh.audit(docx_p, venue="ZH-Core")
             self.assertEqual(res["fail"], 0, msg=res)
             self.assertEqual(res["warn"], 0, msg=res)
+
+    def test_10_scaffold_en_and_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            for venue in ("EN-Robotics", "EN-Mechanics"):
+                proj = td / venue.lower().replace("-", "_")
+                scaffold_en.scaffold_en_project(proj, venue=venue, title=f"Scaffolded Manuscript for {venue}")
+                self.assertTrue((proj / "main.tex").exists())
+                self.assertTrue((proj / "refs.bib").exists())
+                self.assertTrue((proj / "claim_evidence_matrix.md").exists())
+                self.assertTrue((proj / "sections" / "0_abstract.tex").exists())
+                res = audit_en.audit(proj / "main.tex", venue=venue)
+                self.assertEqual(res["fail"], 0, msg=f"{venue}: {res}")
+                self.assertEqual(find_check(res, "Abstract-Body Numeric Consistency")["status"], "PASS")
+                self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
+
+    def test_11_scaffold_zh_and_docx_pipeline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            for venue in ("ZH-Core", "ZH-Thesis"):
+                proj = td / venue.lower().replace("-", "_")
+                scaffold_zh.scaffold_zh_project(proj, venue=venue, title=f"面向复杂工况的{venue}动力学测试")
+                self.assertTrue((proj / "manuscript.md").exists())
+                self.assertTrue((proj / "claim_evidence_matrix_zh.md").exists())
+                if venue == "ZH-Thesis":
+                    self.assertIn("第 1 章", (proj / "manuscript.md").read_text(encoding="utf-8"))
+
+            # Verify upgraded md_to_zh_docx: $$...$$ equations, bulleted & numbered lists, and footer page numbers
+            rich_md = td / "rich.md"
+            rich_docx = td / "rich.docx"
+            rich_md.write_text(
+                "# 基于接触建模的动力学控制研究\n\n"
+                "## 摘要\n针对复杂地形打滑问题，提出动力学控制算法并在 200 Hz 下将横向误差降低 24.5%。\n\n"
+                "**关键词**：四足机器人；动力学建模；模型预测控制；滑移抑制\n\n"
+                "## 2 动力学方程\n系统输入—处理—输出关系见下式：\n\n"
+                "$$\n\\tau = M(q)\\ddot{q} + C(q,\\dot{q})\\dot{q} + g(q) \\quad (1)\n$$\n\n"
+                "- 约束项一：法向压实单向接触约束[1]\n"
+                "1. 第一步：在 200 Hz 频率下冻结拟合参数[2]\n\n"
+                "## 参考文献\n[1] 作者A. 文献[J]. 机器人, 2024, 46(1): 1-8.\n[2] 作者B. 文献[J]. 机械工程学报, 2023, 59(2): 10-18.\n",
+                encoding="utf-8",
+            )
+            md_to_docx.convert_md_to_docx(rich_md, rich_docx)
+            with zipfile.ZipFile(rich_docx, "r") as z:
+                names = set(z.namelist())
+                self.assertIn("word/footer1.xml", names)
+                self.assertIn("word/_rels/document.xml.rels", names)
+                doc_xml = z.read("word/document.xml").decode("utf-8")
+                footer_xml = z.read("word/footer1.xml").decode("utf-8")
+                ct_xml = z.read("[Content_Types].xml").decode("utf-8")
+            self.assertIn("M(q)", doc_xml)
+            self.assertIn("• 约束项一", doc_xml)
+            self.assertIn("1. 第一步", doc_xml)
+            self.assertIn('<w:footerReference w:type="default" r:id="rId2"/>', doc_xml)
+            self.assertIn("PAGE", footer_xml)
+            self.assertIn("footer1.xml", ct_xml)
+
+    def test_12_siunitx_and_subfigure_latex_edge_cases(self):
+        # Verify compact SKILL.md budgets (<155 lines)
+        for sd in (EN_SKILL, ZH_SKILL):
+            lines = (sd / "SKILL.md").read_text(encoding="utf-8").splitlines()
+            self.assertLess(len(lines), 155, msg=f"{sd.name}/SKILL.md exceeds 155 lines ({len(lines)})")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            bib = "\n".join(f"@article{{k{i}, author={{A{i}}}, title={{T{i}}}, journal={{IEEE T-RO}}, year={{{2024 if i<=18 else 2018}}}}}" for i in range(1, 31))
+            (td / "refs.bib").write_text(bib, encoding="utf-8")
+            tex = td / "main.tex"
+            tex.write_text(
+                "\\documentclass[journal]{IEEEtran}\n"
+                "\\usepackage{amsmath,amssymb,graphicx,booktabs,siunitx,subcaption,cite}\n"
+                "\\title{Torque-Limited Legged Locomotion over Sloped Compacted Snowpack Terrains}\n"
+                "\\begin{document}\n\\maketitle\n"
+                "\\begin{abstract}\n"
+                "Traversing sloped compacted snowpack degrades quadruped tracking due to viscoplastic foot sinkage. "
+                "Existing rigid planners neglect strain-rate stiffening and underestimate slip on loose strata. "
+                "We formulate a convex controller enforcing anisotropic slip bounds at \\qty{200}{\\hertz}. "
+                "Online estimation fuses IMU kinematics to detect tangential slip onset without external motion capture. "
+                "Across \\ang{15} holdout snow slopes, lateral RMSE drops by \\SI{34.2}{\\percent} over rigid MPC. "
+                "Peak lateral velocity drift remains within \\SI{0.14}{\\meter\\per\\second} across unseen densities. "
+                "Calibration parameters identified in flat trials transfer cleanly without retuning.\n"
+                "\\end{abstract}\n"
+                "\\begin{IEEEkeywords}\nquadruped robot; snow mechanics; convex MPC; slip control\n\\end{IEEEkeywords}\n"
+                "\\section{Introduction}\n"
+                "Prior controllers\\cite{k1,k2,k3,k4,k5,k6,k7,k8,k9,k10,k11,k12,k13,k14,k15} assume rigid support.\n"
+                "\\section{Results}\n"
+                "Operating at \\qty{200}{\\hertz} on \\ang{15} slopes cuts lateral RMSE by \\SI{34.2}{\\percent} with drift below \\SI{0.14}{\\meter\\per\\second} (Fig.~\\ref{fig:panels}).\n"
+                "\\begin{figure*}[t]\n"
+                "  \\begin{subfigure}{0.48\\linewidth}\\caption{(a)}\\label{fig:sub_a}\\end{subfigure}\n"
+                "  \\subfloat[(b)]{\\includegraphics{b.png}}\n"
+                "  \\caption{Tracking error profiles comparing rigid MPC against viscoplastic MPC across sloped compacted snow.}\n"
+                "  \\label{fig:panels}\n"
+                "\\end{figure*}\n"
+                "\\bibliography{refs}\n\\end{document}\n",
+                encoding="utf-8",
+            )
+            res = audit_en.audit(tex, venue="EN-Robotics")
+            self.assertEqual(res["fail"], 0, msg=res)
+            self.assertEqual(find_check(res, "Abstract-Body Numeric Consistency")["status"], "PASS")
+            self.assertEqual(find_check(res, "Caption Completeness (>=6 words)")["status"], "PASS")
+            self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
 
 
 if __name__ == "__main__":

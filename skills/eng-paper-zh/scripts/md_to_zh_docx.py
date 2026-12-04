@@ -19,12 +19,27 @@ CONTENT_TYPES_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
 </Types>"""
 
 RELS_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>"""
+
+DOC_RELS_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+</Relationships>"""
+
+FOOTER_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p>
+    <w:pPr><w:jc w:val="center"/></w:pPr>
+    <w:fldSimple w:instr=" PAGE "><w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>
+  </w:p>
+</w:ftr>"""
 
 
 def build_styles_xml(title_font: str, body_font: str) -> str:
@@ -102,14 +117,28 @@ def make_runs(text: str, bold: bool = False, superscript_cites: bool = False, fo
     return "".join(out)
 
 
-def make_paragraph(text: str, style: str | None = None, align: str | None = None, indent_chars: int = 0, bold: bool = False, superscript_cites: bool = False, font: str | None = None, size_hp: int | None = None) -> str:
+def make_paragraph(text: str, style: str | None = None, align: str | None = None, indent_chars: int = 0, left_twips: int = 0, hanging_twips: int = 0, bold: bool = False, superscript_cites: bool = False, font: str | None = None, size_hp: int | None = None, space_before: int = 0, space_after: int = 0) -> str:
     ppr = []
     if style:
         ppr.append(f'<w:pStyle w:val="{style}"/>')
     if align:
         ppr.append(f'<w:jc w:val="{align}"/>')
-    if indent_chars > 0:
-        ppr.append(f'<w:ind w:firstLineChars="{indent_chars * 100}"/>')
+    if indent_chars > 0 or left_twips > 0 or hanging_twips > 0:
+        attrs = []
+        if left_twips > 0:
+            attrs.append(f'w:left="{left_twips}"')
+        if hanging_twips > 0:
+            attrs.append(f'w:hanging="{hanging_twips}"')
+        if indent_chars > 0:
+            attrs.append(f'w:firstLineChars="{indent_chars * 100}"')
+        ppr.append(f'<w:ind {" ".join(attrs)}/>')
+    if space_before > 0 or space_after > 0:
+        sp_attrs = []
+        if space_before > 0:
+            sp_attrs.append(f'w:before="{space_before}"')
+        if space_after > 0:
+            sp_attrs.append(f'w:after="{space_after}"')
+        ppr.append(f'<w:spacing {" ".join(sp_attrs)}/>')
     ppr_s = f"<w:pPr>{''.join(ppr)}</w:pPr>" if ppr else ""
     return f"<w:p>{ppr_s}{make_runs(text, bold=bold, superscript_cites=superscript_cites, font=font, size_hp=size_hp)}</w:p>"
 
@@ -195,6 +224,31 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
             i += 1
             continue
 
+        # Display equation block (single-line $$...$$ or multi-line $$ ... $$)
+        if s.startswith("$$"):
+            if s.endswith("$$") and len(s) > 4:
+                eq_body = s[2:-2].strip()
+                i += 1
+            else:
+                eq_lines = []
+                first_part = s[2:].strip()
+                if first_part:
+                    eq_lines.append(first_part)
+                i += 1
+                while i < n:
+                    cur = lines[i].strip()
+                    if cur.endswith("$$"):
+                        tail = cur[:-2].strip()
+                        if tail:
+                            eq_lines.append(tail)
+                        i += 1
+                        break
+                    eq_lines.append(cur)
+                    i += 1
+                eq_body = " ".join(x for x in eq_lines if x)
+            blocks.append(make_paragraph(eq_body, align="center", font="Times New Roman", space_before=80, space_after=80))
+            continue
+
         # Centered caption lines: "图 1 ..." or "表 1 ..." (not body prose like "图 1 展示了...")
         if re.match(r"^(?:图|表)\s*\d+(?:[\.\-]\d+)?\s+[^\n]+$", s) and not re.match(r"^(?:图|表)\s*\d+\s*(?:展示|显示|给出|表明)", s):
             blocks.append(make_paragraph(s, align="center", bold=True, font=title_font, size_hp=19))
@@ -204,6 +258,15 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
         # References lines (no first-line indent, no superscript)
         if in_refs or re.match(r"^[\[\［]\s*\d{1,3}\s*[\]\］]", s):
             blocks.append(make_paragraph(s, indent_chars=0, superscript_cites=False, size_hp=19))
+            i += 1
+            continue
+
+        # Unordered or ordered lists
+        m_ul = re.match(r"^[-*•]\s+(.+)$", s)
+        m_ol = re.match(r"^(\d{1,2}[\.\)])\s+(.+)$", s)
+        if m_ul or m_ol:
+            list_txt = f"• {m_ul.group(1).strip()}" if m_ul else f"{m_ol.group(1)} {m_ol.group(2).strip()}"
+            blocks.append(make_paragraph(list_txt, left_twips=420, hanging_twips=220, superscript_cites=(not in_refs)))
             i += 1
             continue
 
@@ -220,9 +283,13 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
 
     doc_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         f'<w:body>{"".join(blocks)}'
-        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>'
+        '<w:sectPr>'
+        '<w:footerReference w:type="default" r:id="rId2"/>'
+        '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>'
+        '</w:sectPr>'
         '</w:body></w:document>'
     )
 
@@ -230,7 +297,9 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", CONTENT_TYPES_XML)
         z.writestr("_rels/.rels", RELS_XML)
+        z.writestr("word/_rels/document.xml.rels", DOC_RELS_XML)
         z.writestr("word/styles.xml", build_styles_xml(title_font, body_font))
+        z.writestr("word/footer1.xml", FOOTER_XML)
         z.writestr("word/document.xml", doc_xml)
 
 

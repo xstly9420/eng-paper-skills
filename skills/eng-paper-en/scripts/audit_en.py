@@ -150,7 +150,59 @@ def extract_balanced_braces(txt: str, open_brace_idx: int) -> tuple[str, int]:
     return txt[start:], len(txt)
 
 
+def _expand_siunitx(txt: str) -> str:
+    """Normalize siunitx macros before general command stripping so numeric metrics stay intact."""
+    unit_map = {
+        "percent": "%",
+        "hertz": "Hz",
+        "kilohertz": "kHz",
+        "millisecond": "ms",
+        "milliseconds": "ms",
+        "second": "s",
+        "seconds": "s",
+        "meter": "m",
+        "meters": "m",
+        "millimeter": "mm",
+        "centimeter": "cm",
+        "kilometer": "km",
+        "kilogram": "kg",
+        "newton": "N",
+        "pascal": "Pa",
+        "kilopascal": "kPa",
+        "megapascal": "MPa",
+        "degree": "deg",
+        "degrees": "deg",
+        "radian": "rad",
+    }
+
+    def fmt_unit(raw_u: str) -> str:
+        u = re.sub(r"\\per\b", "/", raw_u.strip())
+        parts = [unit_map.get(tok.lstrip("\\").lower(), tok.lstrip("\\")) for tok in re.findall(r"\\[a-zA-Z]+|/|[A-Za-z%]+", u)]
+        return "".join(parts)
+
+    def repl_two(m: re.Match) -> str:
+        val = m.group(1).strip()
+        u_clean = fmt_unit(m.group(2))
+        if not u_clean:
+            return f" {val} "
+        return f" {val}% " if u_clean == "%" else f" {val} {u_clean} "
+
+    def repl_range(m: re.Match) -> str:
+        v1, v2 = m.group(1).strip(), m.group(2).strip()
+        u_clean = fmt_unit(m.group(3))
+        if not u_clean:
+            return f" {v1}-{v2} "
+        return f" {v1}-{v2}% " if u_clean == "%" else f" {v1}-{v2} {u_clean} "
+
+    txt = re.sub(r"\\(?:SI|qty)range\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}\s*\{([^{}]+)\}\s*\{([^{}]*)\}", repl_range, txt)
+    txt = re.sub(r"\\(?:SI|qty)\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}\s*\{([^{}]*)\}", repl_two, txt)
+    txt = re.sub(r"\\num\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}", r" \1 ", txt)
+    txt = re.sub(r"\\ang\s*(?:\[[^\]]*\])?\s*\{([^{}]+)\}", r" \1 deg ", txt)
+    return txt
+
+
 def strip_latex_noise(txt: str) -> str:
+    txt = _expand_siunitx(txt)
     txt = txt.replace(r"\%", "%")
     txt = re.sub(r"\\(?:cite|citep|citet|ref|cref|Cref|autoref|eqref|figref|tabref|Figref|Tabref|fref|tref|label)\{[^}]*\}", " [REF] ", txt)
     # Iteratively unwrap formatting commands like \textbf{...}, \rev{...}
@@ -306,6 +358,24 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
     return cnt, round(rec, 3), "inline-text"
 
 
+def _strip_subfigures(blk: str) -> str:
+    """Remove subfigure environments and \\subfloat/\\subfigure macros before checking main captions."""
+    cleaned = re.sub(r"\\begin\{subfigure\*?\}.*?\\end\{subfigure\*?\}", " ", blk, flags=re.S)
+    out = []
+    idx = 0
+    pat = re.compile(r"\\(?:subfloat|subfigure)\*?(?:\[[^\]]*\])*\s*\{")
+    while idx < len(cleaned):
+        m = pat.search(cleaned, idx)
+        if not m:
+            out.append(cleaned[idx:])
+            break
+        out.append(cleaned[idx:m.start()])
+        _, nxt = extract_balanced_braces(cleaned, m.end() - 1)
+        out.append(" ")
+        idx = nxt
+    return "".join(out)
+
+
 def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[str]]:
     orphans = []
     terse = []
@@ -315,14 +385,17 @@ def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[s
         for env in ["figure", "table"]:
             for m in re.finditer(rf"\\begin\{{{env}\*?\}}(.*?)\\end\{{{env}\*?\}}", raw, re.S):
                 blk = m.group(1)
-                # Balanced-brace extraction for all \caption{...} inside block
-                for cm in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\s*\{", blk):
-                    cap_raw, _ = extract_balanced_braces(blk, cm.end() - 1)
+                top_blk = _strip_subfigures(blk) if env == "figure" else blk
+                # Balanced-brace extraction for top-level \caption{...} inside block
+                for cm in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\s*\{", top_blk):
+                    cap_raw, _ = extract_balanced_braces(top_blk, cm.end() - 1)
                     cap_txt = strip_latex_noise(cap_raw)
                     if env == "figure" and len(cap_txt.split()) < 6:
                         terse.append(cap_txt[:50])
-                lbls = re.findall(r"\\label\{([^}]+)\}", blk)
-                # Keep top-level figure/table label (ignore subfig/sec labels if main label is referenced)
+                lbls = re.findall(r"\\label\{([^}]+)\}", top_blk)
+                if not lbls:
+                    lbls = re.findall(r"\\label\{([^}]+)\}", blk)
+                # Keep top-level figure/table label (ignore sec/eq labels)
                 for lbl in lbls:
                     if lbl.startswith(("sec:", "eq:", "subsec:")):
                         continue
