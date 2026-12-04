@@ -15,7 +15,7 @@ Empirical micro-craft rules derived from **295 English domain-matched papers** (
   - **Self-contained**: `Fig. 4. Lateral velocity tracking error on 12 deg compacted snow (mean ± std over 5 trials, 200 Hz control loop) comparing rigid MPC, w/o slip compensation, and RK-MPC.`
 - **Cross-Reference Discipline**:
   - Every figure and table with a caption must be cited at least once in body prose—and every `(Fig. X)` or `Table Y` callout must match a real caption.
-  - Cite the overall figure on the first claim, then refer to sub-panels precisely (`Fig. 4b`).
+  - State the figure's purpose when introducing it, then refer to the supporting sub-panels precisely (`Fig. 4b`).
 
 ---
 
@@ -24,7 +24,7 @@ Empirical micro-craft rules derived from **295 English domain-matched papers** (
 - **Median Count**: **3 tables** (`EN-Robotics`) and **2 tables** (`EN-Mechanics`).
 - **Two Standard Table Roles**:
   1. **Setup / Parameter Matrix**: Robot mass/inertia, snow density ($\mathrm{kg/m^3}$), temperature ($^\circ\mathrm{C}$), fitted vs. holdout trial IDs.
-  2. **Multi-Baseline Metrics Table**: Columns = metrics with units (`RMSE [m/s]`, `Solve Time [ms]`, `CoT [-]`); rows = baselines + ablations + proposed method. Bold the best result per column and include `mean ± std`.
+  2. **Multi-Baseline Metrics Table**: Put metrics and units in columns, and baselines and variants in rows. State whether higher or lower values are desirable. Include the available spread measures with their definition and sample count. Emphasize a best result only when the venue allows and the metrics are comparable.
 - **Formatting**: Booktabs style (`\toprule`, `\midrule`, `\bottomrule`); no vertical grid lines; keep numbers aligned and rounded consistently.
 
 ---
@@ -41,4 +41,4 @@ Empirical micro-craft rules derived from **295 English domain-matched papers** (
 
 ## 4. Code & Video Availability
 
-- **46.6%** of `EN-Robotics` papers (and **22.4%** of `EN-Mechanics` papers) provide a repository or supplementary video link (`github.com` / project page). Place the link cleanly at the end of the Abstract or Introduction rather than burying it in Conclusion.
+- In the historical sample, **46.6%** of robotics papers and **22.4%** of mechanics papers supply a code or video link. Use the target venue's permitted location and preserve anonymity where required. A video can illustrate a motion sequence. Claims about frequency, accuracy or success rates need their own evidence.

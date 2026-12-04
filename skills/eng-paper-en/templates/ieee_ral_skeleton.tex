@@ -1,6 +1,10 @@
 \documentclass[letterpaper, 10pt, conference]{ieeeconf}
-\IEEEoverridecommandlockouts
-\overrideIEEEmargins
+% Use the IEEE RAS/PaperCept ieeeconf.cls (see the LaTeX workflow).
+\ifdefined\overrideIEEEmargins
+  \overrideIEEEmargins
+\else
+  \PackageError{eng-paper-en}{IEEE RAS ieeeconf.cls required}{Place the official RAS/PaperCept class beside this file.}
+\fi
 
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
@@ -8,13 +12,8 @@
 \usepackage{cite}
 \usepackage{hyperref}
 
-\title{\LARGE \bf
-<ACRONYM>: <Core Method> for <Target Robot> on <Terrain/Condition>
-}
-
-\author{First Author$^{1}$ and Second Author$^{2}$%
-\thanks{$^{1}$Affiliation and email.}%
-}
+\title{[VERIFY]}
+\author{} % Leave blank for RA-L review submissions.
 
 \begin{document}
 \maketitle
@@ -30,9 +29,7 @@
 [Significance: Real-time feasibility and scope boundary.]
 \end{abstract}
 
-\begin{IEEEkeywords}
-quadruped robot; model predictive control; deformable terrain; state estimation; slip mitigation
-\end{IEEEkeywords}
+% Supply RA-L review keywords in the submission system.
 
 \section{Introduction}
 % 4 paragraphs: Motivation -> Taxonomy of prior work -> Gap & proposed solution -> Contributions (2-3 bullets) + brief roadmap.
@@ -47,7 +44,7 @@ quadruped robot; model predictive control; deformable terrain; state estimation;
 % State simulator version, solver, hardware, and sensor rates ONCE. Present Test Matrix table separating fitted vs. holdout conditions.
 
 \section{Results and Discussion}
-% Open every paragraph with the quantitative finding; place (Fig. X) at sentence end. Corroborate anomalies across independent channels and state bounded limitations.
+% Group each paragraph around a comparison, name the supporting panel, and qualify mechanisms.
 
 \section{Conclusion}
 % 150-200 words. Do not copy Abstract. Recap scope -> 2-3 verified physical findings -> 1-sent bounded future work.
@@ -55,6 +52,7 @@ quadruped robot; model predictive control; deformable terrain; state estimation;
 \section*{Acknowledgment}
 % Funding grants and institutional support.
 
-\bibliographystyle{IEEEtran}
-\bibliography{refs}
+% Enable after adding verified citations and entries to refs.bib.
+% \bibliographystyle{IEEEtran}
+% \bibliography{refs}
 \end{document}

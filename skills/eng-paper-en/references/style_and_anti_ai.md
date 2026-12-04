@@ -6,12 +6,12 @@ Apply these rules during Gate 3 drafting and Gate 4 polishing to maintain review
 
 ## 1. Structural & Rhetorical Rules
 
-1. **Conclusion-First Openings (Put `(Fig. X)` at the End)**
-   - Start every Results paragraph or subsection with the physical finding or quantitative comparison, then cite the figure in parentheses at the end of the sentence.
+1. **Open According to the Paragraph's Purpose**
+   - Lead a comparison with its finding when the reader can interpret it immediately. Introduce the layout first when a multi-panel visual needs orientation.
    - **Good**: `RK-MPC reduces lateral velocity tracking RMSE by 34.2% compared with nominal MPC on wet grass (Fig. 7).`
    - **Avoid**: `Fig. 7 shows the lateral velocity tracking curves of different controllers.`
 2. **Short, Mechanism-Driven Paragraphs**
-   - Split multi-figure or multi-condition Results subsections into 2–3 focused paragraphs (4–6 sentences each) structured around physical mechanisms and contrast tensions.
+   - Split at a change in question, load case, comparison, or evidence type. Use the number of sentences needed to support the claim.
 3. **Strict Division of Labor: Figures vs. Tables vs. Text**
    - **Figures**: Trends, transient waveforms, spatial fields, and distributions. Captions must be self-contained (axes, units, test conditions, window, and `mean ± std` or `n`).
    - **Tables**: Full parameter sets and multi-baseline metrics. Bold the best result per metric and report dispersion.
@@ -21,7 +21,7 @@ Apply these rules during Gate 3 drafting and Gate 4 polishing to maintain review
 5. **Cross-Corroborate Anomalies**
    - When an error spike or failure mode appears, state it directly and corroborate it with an independent signal channel (e.g., slip-ratio surge coinciding with contact-force oscillation) rather than hiding behind vague disclaimers ("some random noise occurred").
 6. **Single-Mention Platform Specs**
-   - State simulator versions, solver settings, CPU/GPU hardware, and sensor sampling rates once in the Experimental/Simulation Setup section (and table footnotes). Never repeat them in the Abstract, Results, or Conclusion.
+   - State simulator versions, solver settings, CPU/GPU hardware, and sensor sampling rates once in the Experimental/Simulation Setup section (and table footnotes). Repeat a condition where it delimits a claim or is needed to read a figure independently.
 
 ---
 

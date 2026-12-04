@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 r"""
-Automated end-to-end test suite (v5.1, 14 cases) for eng-paper-skills:
+Automated test suite for eng-paper-skills:
   1) Good EN .tex + auto-detected external .bib + consistent Abstract-Body metrics
   2) Flawed EN .md manuscript
   3) Good ZH .docx binary manuscript
@@ -10,7 +10,7 @@ Automated end-to-end test suite (v5.1, 14 cases) for eng-paper-skills:
   7) Abstract-Body numeric mismatch & mixed Unicode/LaTeX symbol hygiene
   8) ZH-Thesis mode audit (6-chapter engineering thesis baselines)
   9) md_to_zh_docx.py -> audit_zh.py full round-trip (three-line tables + superscripts)
-  10) scaffold_en.py (EN-Robotics & EN-Mechanics) -> audit_en.py zero-FAIL check
+  10) scaffold_en.py (EN-Robotics & EN-Mechanics) -> flags deliberately unresolved content
   11) scaffold_zh.py (ZH-Core & ZH-Thesis) + upgraded md_to_zh_docx ($$ math, lists, footer page num)
   12) siunitx (\SI/\qty/\num/\ang) + subfigure/\subfloat parsing + SKILL line bounds (<155)
   13) BibTeX Key Sync, ieeeconf optional keywords & Booktabs table vertical-rule hygiene
@@ -429,9 +429,98 @@ class TestEngPaperSkillsV4(unittest.TestCase):
                 self.assertTrue((proj / "claim_evidence_matrix.md").exists())
                 self.assertTrue((proj / "sections" / "0_abstract.tex").exists())
                 res = audit_en.audit(proj / "main.tex", venue=venue)
-                self.assertEqual(res["fail"], 0, msg=f"{venue}: {res}")
-                self.assertEqual(find_check(res, "Abstract-Body Numeric Consistency")["status"], "PASS")
-                self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
+                self.assertEqual(find_check(res, "Unresolved Placeholders")["status"], "FAIL")
+                self.assertIn("[DATA-PENDING]", find_check(res, "Unresolved Placeholders")["note"])
+                all_sections = "\n".join(path.read_text(encoding="utf-8") for path in (proj / "sections").glob("*.tex"))
+                self.assertNotIn("24.5", all_sections)
+                self.assertNotIn("200 Hz", all_sections)
+
+    def test_scaffolds_check_all_output_paths_before_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            english = root / "english"
+            (english / "sections").mkdir(parents=True)
+            existing_refs = english / "refs.bib"
+            existing_refs.write_text("Existing bibliography", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                scaffold_en.scaffold_en_project(english)
+            self.assertEqual(existing_refs.read_text(encoding="utf-8"), "Existing bibliography")
+            self.assertFalse((english / "main.tex").exists())
+
+            chinese = root / "chinese"
+            chinese.mkdir()
+            existing_matrix = chinese / "claim_evidence_matrix_zh.md"
+            existing_matrix.write_text("既有证据", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                scaffold_zh.scaffold_zh_project(chinese)
+            self.assertEqual(existing_matrix.read_text(encoding="utf-8"), "既有证据")
+            self.assertFalse((chinese / "manuscript.md").exists())
+
+    def test_auditors_match_full_values_units_and_actual_reference_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            en = root / "paper_en.md"
+            en.write_text(
+                "# Paper\n\n## Abstract\nTracking error decreased by 34.2% at 200 Hz.\n\n"
+                "## Results\nThe peak force was 134.2 N (Fig. 2b). A timer recorded 200 ms.\n\n"
+                "## References\n[1] A study with 34.2% in its title, 2025.\n",
+                encoding="utf-8",
+            )
+            res = audit_en.audit(en, "EN-Robotics")
+            self.assertEqual(find_check(res, "Abstract-Body Numeric Consistency")["value"], 2)
+            self.assertIn("missing caption for Fig.2", find_check(res, "Orphan Figures/Tables")["note"])
+
+            zh = root / "paper_zh.md"
+            zh.write_text(
+                "# 稿件\n\n## 摘要\n在 200 Hz 下误差降低 34.2%。\n\n"
+                "## Abstract\nError decreased 34.2% at 200 Hz.\n\n"
+                "## 结果\n峰值力为 134.2 N（图 2(b)），计时器显示 200 ms。参考[2]和［1，4］。\n\n"
+                "## 参考文献\n[1] 第一条, 2025.\n[3] 第三条, 2024.\n",
+                encoding="utf-8",
+            )
+            res = audit_zh.audit(zh, "ZH-Core")
+            self.assertEqual(find_check(res, "摘要-正文数值一致性")["value"], 2)
+            self.assertEqual(find_check(res, "参考文献数量")["value"], 2)
+            self.assertEqual(find_check(res, "文献序号引用闭环")["note"], "缺失编号: [2],[4]")
+            self.assertIn("正文引用图2但缺图题", find_check(res, "孤立图表交叉引用")["note"])
+
+    def test_mechanics_units_keep_scale_and_dimension(self):
+        for auditor in (audit_en, audit_zh):
+            with self.subTest(auditor=auditor.__name__):
+                self.assertNotEqual(auditor.metric_tokens("2.0 MPa"), auditor.metric_tokens("2.0 mPa"))
+                self.assertNotEqual(auditor.metric_tokens("550 kg"), auditor.metric_tokens("550 kg m−3"))
+                self.assertNotEqual(auditor.metric_tokens("−5 ℃"), auditor.metric_tokens("−5°"))
+                self.assertTrue(auditor.metric_tokens("2.5 m/s²"))
+                self.assertEqual(auditor.metric_tokens("2.5 m·s⁻²"), auditor.metric_tokens("2.5 m/s²"))
+
+        tex = r"Report \qty{550}{\kilogram\per\cubic\metre} and \qty{2.5}{\metre\per\second\squared}."
+        self.assertEqual(
+            audit_en.metric_tokens(audit_en.strip_latex_noise(tex)),
+            audit_en.metric_tokens("Report 550 kg/m³ and 2.5 m/s²."),
+        )
+
+    def test_latex_labels_are_exact_and_text_tables_include_roman_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paper = Path(tmp) / "draft.tex"
+            paper.write_text(
+                "\\documentclass{article}\n\\begin{document}\n"
+                "\\begin{abstract}Comparison of vertical suspension responses.\\end{abstract}\n"
+                "\\begin{figure}\\caption{Vertical acceleration under the common bump input.}"
+                "\\label{fig:sweep}\\end{figure}\n"
+                "See \\ref{sweep} and \\eqref{eq:missing}.\n"
+                "\\begin{table}\\caption{Measured parameters.}\\label{tab:rig}\\end{table}\n"
+                "Fitted parameters are listed in \\hyperref[tab:rig]{the rig table}.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res = audit_en.audit(paper, "EN-Mechanics")
+            self.assertEqual(find_check(res, "LaTeX Label References")["note"], "eq:missing, sweep")
+            self.assertEqual(find_check(res, "Orphan Figures/Tables")["note"], "figure:fig:sweep")
+        orphans, _ = audit_en.check_figures_tables_captions(
+            "Table I. Parameters of the physical suspension test rig\n\n"
+            "Table I lists the plant parameters. The comparison is in Table IV.", ".md"
+        )
+        self.assertEqual(orphans, ["missing caption for Table IV"])
 
     def test_11_scaffold_zh_and_docx_pipeline(self):
         with tempfile.TemporaryDirectory() as tmp:

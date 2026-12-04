@@ -1,86 +1,40 @@
 ---
 name: eng-paper-en
-description: Domain-tailored English academic writing, outlining, LaTeX drafting, humanizing, and pre-submission auditing skill for legged/wheeled-legged robotics, control & dynamics modeling, active suspension, and snow/deformable terramechanics (IEEE T-RO/RA-L/ICRA/IROS, Cold Regions Sci. Technol., J. Terramechanics, The Cryosphere). Use when writing, revising, structuring, or auditing English engineering manuscripts.
+description: Draft, revise, and audit English engineering papers and LaTeX manuscripts on legged and wheeled-legged robots, control and dynamics, active suspension, snow mechanics, and deformable terrain. Use for section and paragraph structure, technical prose, captions, figure and table interpretation, equations, manuscript scaffolding, or reviewer responses in these fields.
 ---
 
-# Eng-Paper-En (English Engineering & Robotics Manuscript Skill)
+# English engineering manuscripts
 
-Stage-gated academic writing skill calibrated on **295 English domain-matched papers** (within a **310-paper domain corpus**, 2010–2026; 27 real `.tex` trees & 283 abstracts analyzed) across quadruped locomotion, wheel-legged active suspension, and snow/deformable terramechanics.
+Follow the requested task and the target venue's current author instructions. Keep the author's terminology, evidence and intended claim strength. Use the robotics and mechanics profiles as editorial defaults when venue rules are unavailable. Corpus statistics describe samples and do not set mandatory word counts, section structures, or figure densities.
 
-## 1. Venue Router
+## Start where the user needs work
 
-Select one target track before drafting; length, citation format, and section architecture depend on it:
+| Request | Read first |
+| --- | --- |
+| Outline or draft a paper or a single section | [Section guide](references/section_formulas.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
+| Improve English, paragraph flow, or a Results/Discussion passage | [Paragraph and language guide](references/paragraph_and_evidence.md), [style guide](references/style_and_anti_ai.md) |
+| Explain a diagram, curve, table, or equation, or write its caption | [Figures, tables and equations](references/figures_tables_equations.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
+| Draft or revise English LaTeX, or choose a venue template | [LaTeX workflow](references/latex_workflow.md), [venue profiles](references/venue_profiles.md) |
+| Review a draft or write a point-by-point response | [Reviewer checklist and R1 protocol](references/reviewer_checklist.md), [second-pass review](references/paragraph_and_evidence.md#second-pass-review) |
+| Calibrate writing against papers from related work | [Annotated examples by domain](references/paper_examples.md), then compare close passages and one paper with a different evidence design |
 
-| Track | Target Venues | Empirical Profile |
-| :--- | :--- | :--- |
-| **`EN-Robotics`** | IEEE T-RO / RA-L / ICRA / IROS / MDPI Machines / arXiv | 10-word title (35.4% `Acronym: Subtitle`), 175.5-word 8-sentence abstract, 47.3% standalone `Related Work`, 70.3% explicit Limitations, 75.0% hardware, 24.5 eqs, IEEE `[1]` (median 31 refs) |
-| **`EN-Mechanics`** | Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere | 11-word causal title (84.5% no colon), 196.5-word 8-sentence abstract, 34.5% standalone `Discussion`, 58.6% Limitations, 26-word captions, median 38 refs |
+For a section, caption, rewrite, or R1 reply, work directly on the supplied material. For a complete manuscript, confirm venue, submission stage, and evidence scope, outline the research argument, fill the [claim–evidence matrix](templates/claim_evidence_matrix.md), then draft and check the sections. Use the [domain guardrails](references/domain_guardrails.md) when interpreting modeling, calibration or validation.
 
-Load exact bounds from `references/venue_profiles.md`.
+## Draft from evidence
 
----
+- Make each paragraph answer one question. Choose the opening by purpose. State a finding for a comparison, give orientation when a complex figure needs it, or describe the physical setup before a derivation.
+- For results, connect the condition, baseline, metric or curve feature, and exact panel or table. Say why the result matters, and give a trade-off or scope limit when supported. Separate a measured observation, a model prediction, and a proposed mechanism. Use association language if channels only coincide.
+- Keep failed cases and deteriorating metrics when they qualify the result. Separate a representative waveform from repeated-trial statistics, and name what any spread band and sample count represent.
+- In methods, give the physical role and signal path, then the assumptions, sign conventions, units, and equations that the reader needs. Tie new symbols to an observable quantity or controller interface.
+- Label fitted versus held-out conditions and simulation versus hardware. Distinguish numerical agreement, controller performance, and physical validation. Never invent metrics, citations, author declarations, or missing panels. Use `[DATA-PENDING]` or `[VERIFY]` for unresolved content in a draft.
+- In a LaTeX revision, preserve the project's class, package choices, labels and citation keys. If given plain evidence and asked to write LaTeX, supply source using semantic references, units, and valid notation. Check in the actual parent document when available.
 
-## 2. Four-Stage Gated Workflow
+## Scaffold and verify
 
-Do not generate an entire paper in one pass. Advance strictly gate by gate:
+Run the Python scripts by their paths under this skill directory, with manuscript and output paths relative to your current project or supplied as absolute paths. Python 3.10 or later is required.
 
-### Gate 1: Intake & Boundary Lock
-- Confirm target venue track (`EN-Robotics` or `EN-Mechanics`), LaTeX class (`IEEEtran`, `elsarticle`, `copernicus`), and available evidence (simulation engine, testbed/hardware scope, calibrated vs. uncalibrated parameters).
-- Read `references/venue_profiles.md` and `references/domain_guardrails.md`.
+- `scripts/scaffold_en.py` generates a modular project with an evidence matrix. Select a generic IEEE conference draft, RAS `ieeeconf` review draft, or Elsevier draft as described in the LaTeX workflow.
+- `scripts/audit_en.py` checks a `.tex`, `.md`, or `.docx`; use `--venue EN-Robotics` or `--venue EN-Mechanics`. Investigate unresolved placeholders and broken references. Evaluate style warnings against the supplied evidence and the target venue.
+- For delivery, read the compiled PDF when possible and check float placement, figure legibility, equation widths, and references. Record when only source checks were possible.
 
-### Gate 2: Outline & Claim-Evidence Matrix
-- Scaffold a modular project directory (`main.tex`, `sections/0_abstract.tex`–`5_conclusion.tex`, `refs.bib`, `claim_evidence_matrix.md`):
-  ```bash
-  python scripts/scaffold_en.py path/to/paper_proj --venue EN-Robotics --title "Manuscript Title"
-  ```
-- Complete `claim_evidence_matrix.md` before drafting prose (`| Claim ID | Claim | Supporting Fig/Table/Eq | Source | Validation Scope (Fitted vs. Holdout) |`); drop or qualify unsupported claims.
-
-### Gate 3: Section-by-Section Drafting (LaTeX / Markdown)
-- Load `references/section_formulas.md`, `references/rhetoric_phrasebook.md`, and `references/style_and_anti_ai.md`.
-- Enforce the fixed engineering sequence: **Physical meaning -> Input-Processing-Output signal chain -> Coordinate frames & assumptions -> Equations & units** (`\usepackage{siunitx}` `\SI`/`\qty` and `\usepackage{subcaption}`).
-
-### Gate 4: Automated Audit & Cross-Skill Handoff
-1. Run the local zero-dependency auditor (auto-expands `\input{}`/`\include{}` and auto-detects `\bibliography{...}` or `--bib`):
-   ```bash
-   python scripts/audit_en.py path/to/manuscript.tex --venue EN-Robotics
-   ```
-2. Resolve every `FAIL` and `WARN` item (title/abstract bounds, leaked `[1]`/`Fig.` in abstract, Abstract–Body numeric mismatches, mixed Unicode/LaTeX math symbols, leftover `[VERIFY]`/`TODO` placeholders, Abstract-Conclusion copy overlap, AI clichés, code identifiers, `Fig. X shows` openers).
-3. Cross-check against `references/reviewer_checklist.md` and route specialized tasks to companion skills if available:
-   - Reference & BibTeX verification -> `citation-audit`
-   - Publication-grade vector plots -> `paper-figure` or `academic-plotting`
-   - Adversarial reviewer critique -> `peer-review`
-
----
-
-## 3. Non-Negotiable Rules
-
-1. **Zero Fabrication**: Never invent citations, DOIs, sample sizes, hardware specs, statistical significance, or experimental values. Mark missing items explicitly as `[VERIFY]` or `[DATA_PENDING]`.
-2. **Physical & Calibration Guardrails** (`references/domain_guardrails.md`):
-   - Never equate bevameter plates, cone penetrometers, snow tires, or skis with spherical robot foot calibration.
-   - Distinguish residual footprint depth, instantaneous dynamic sinkage, and foot contact force.
-   - Treat uncalibrated onboard estimates (e.g., motor-current force estimates) as uncalibrated signals, not 3D ground truth.
-   - Keep parameter fitting sets strictly separate from holdout validation sets; bound hardware vs. simulation claims honestly.
-3. **Top-Journal Prose** (`references/style_and_anti_ai.md`):
-   - Open every Results paragraph with the physical finding, placing `(Fig. X)` at the end of the sentence.
-   - Never narrate tables cell-by-cell or write bug-fix developer logs.
-   - Strip code identifiers (`bottom_hit`, `diff`, `max_excess`) and AI buzzwords.
-
----
-
-## 4. Progressive Reference Map
-
-| Task | File |
-| :--- | :--- |
-| Venue quotas, templates & citation rules | `references/venue_profiles.md` |
-| Section templates & structural formulas | `references/section_formulas.md` |
-| Sentence-level rhetoric templates & LaTeX stack | `references/rhetoric_phrasebook.md` |
-| Multi-panel figures, captions, tables & equations | `references/figures_tables_equations.md` |
-| Conclusion-first prose & AI-cliché blacklist | `references/style_and_anti_ai.md` |
-| Robotics / suspension / snow physics guardrails | `references/domain_guardrails.md` |
-| Common reviewer objections & preemptive fixes | `references/reviewer_checklist.md` |
-| 295 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
-| Gate 2 Claim-Evidence ledger template | `templates/claim_evidence_matrix.md` |
-| IEEE RA-L / ICRA LaTeX starter | `templates/ieee_ral_skeleton.tex` |
-| Mechanics / Terramechanics `elsarticle` starter | `templates/mechanics_elsarticle_skeleton.tex` |
-| Project directory generator (`.tex` + `.bib` + matrix) | `scripts/scaffold_en.py` |
-| Automated `.tex`/`.md`/`.docx` + `.bib` auditor | `scripts/audit_en.py` |
+The [phrasebook](references/rhetoric_phrasebook.md) and [benchmark index](references/benchmarks_en.md) provide additional examples and historical baselines. The new annotated examples record the exact sections and panels studied.

@@ -4,7 +4,7 @@ Fill this table before drafting Section III–V. Every scientific claim in the A
 
 | Claim ID | Scientific / Engineering Claim | Supporting Fig / Table / Eq | Data Source (`Sim` / `Hardware` / `Analytical`) | Validation Scope (`Fitted` / `Holdout` / `Sim-Only`) |
 | :--- | :--- | :--- | :--- | :--- |
-| `C1` | *(Example)* Proposed contact-aware MPC reduces lateral velocity RMSE on 12 deg compacted snow by 34% vs. rigid MPC. | `Fig. 6`, `Table II`, `Eq. (14)` | `Sim` (MuJoCo deformable bed) | `Holdout` (`B2/B4/B6`, params frozen on `B1/B3/B5`) |
+| `C1` | | | | |
 | `C2` | | | | |
 | `C3` | | | | |
 | `C4` | | | | |

@@ -68,6 +68,6 @@ Empirically derived from **283 English abstracts**, **130 full-text engineering 
 
 - **Document classes**: `ieeeconf` (13/27), `IEEEtran` (10/27), `elsarticle` (2/27), `article`/`sagej` (4/27).
 - **Recommended preamble core** (usage frequencies across 27 projects):
-  - Math: `amsmath` (27/27), `amssymb` (21/27), `bm` (12/27), `siunitx` (9/27; always format units via `\SI{...}{...}` or `\qty{...}{...}` and wrap citations cleanly).
+  - Math: `amsmath` (27/27), `amssymb` (21/27), `bm` (12/27), `siunitx` (9/27; where compatible, format units via `\SI{...}{...}` or `\qty{...}{...}` and wrap citations cleanly).
   - Figures & Tables: `graphicx` (22/27), `booktabs` (19/27 — never vertical borders), `multirow` (18/27), `array` (15/27), `subcaption` (11/27 — avoid mixing legacy `subfigure`+`subcaption`), `tikz` (8/27).
   - Navigation & Algorithms: `hyperref` (18/27), `xcolor` (16/27), `algorithm` + `algpseudocode` (12/27), `cite` (8/27 IEEE `[1]`) or `natbib` (5/27 Elsevier Author-Year).

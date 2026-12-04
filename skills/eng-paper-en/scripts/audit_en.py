@@ -10,7 +10,13 @@ import re
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
+import unicodedata
+
+CURRENT_YEAR = date.today().year
+RECENT_START = CURRENT_YEAR - 4
 
 VENUE_BASELINES = {
     "EN-Robotics": {
@@ -67,7 +73,7 @@ CODE_LEAK_PATTERNS = [
 
 PLACEHOLDER_PATTERNS = [
     r"\[VERIFY\]",
-    r"\[DATA_PENDING\]",
+    r"\[DATA[_-]PENDING\]",
     r"\[X+%?\]",
     r"\[TODO[^\]]*\]",
     r"\bTODO\b",
@@ -160,6 +166,11 @@ def _expand_siunitx(txt: str) -> str:
         "milliseconds": "ms",
         "second": "s",
         "seconds": "s",
+        "metre": "m",
+        "metres": "m",
+        "millimetre": "mm",
+        "centimetre": "cm",
+        "kilometre": "km",
         "meter": "m",
         "meters": "m",
         "millimeter": "mm",
@@ -167,18 +178,30 @@ def _expand_siunitx(txt: str) -> str:
         "kilometer": "km",
         "kilogram": "kg",
         "newton": "N",
+        "kilonewton": "kN",
+        "watt": "W",
+        "kilo": "k",
+        "mega": "M",
+        "milli": "m",
+        "squared": "^2",
+        "cubed": "^3",
         "pascal": "Pa",
         "kilopascal": "kPa",
         "megapascal": "MPa",
         "degree": "deg",
+        "celsius": "°C",
+        "degreecelsius": "°C",
         "degrees": "deg",
         "radian": "rad",
     }
 
     def fmt_unit(raw_u: str) -> str:
         u = re.sub(r"\\per\b", "/", raw_u.strip())
+        u = re.sub(r"\\square\s*(\\[A-Za-z]+)", r"\1\\squared", u)
+        u = re.sub(r"\\cubic\s*(\\[A-Za-z]+)", r"\1\\cubed", u)
         parts = [unit_map.get(tok.lstrip("\\").lower(), tok.lstrip("\\")) for tok in re.findall(r"\\[a-zA-Z]+|/|[A-Za-z%]+", u)]
-        return "".join(parts)
+        unit = "".join(parts)
+        return "N·m" if unit == "Nm" else unit
 
     def repl_two(m: re.Match) -> str:
         val = m.group(1).strip()
@@ -204,6 +227,7 @@ def _expand_siunitx(txt: str) -> str:
 def strip_latex_noise(txt: str) -> str:
     txt = _expand_siunitx(txt)
     txt = txt.replace(r"\%", "%")
+    txt = re.sub(r"\\[,;! ]", " ", txt)
     txt = re.sub(r"\\(?:cite|citep|citet|ref|cref|Cref|autoref|eqref|figref|tabref|Figref|Tabref|fref|tref|label)\{[^}]*\}", " [REF] ", txt)
     # Iteratively unwrap formatting commands like \textbf{...}, \rev{...}
     for _ in range(3):
@@ -315,11 +339,11 @@ def parse_bib_files(bib_paths: list[Path]) -> tuple[int, float, set[str]]:
         for km in re.finditer(r"(?:^|\n)\s*@(?!comment|preamble|string)[a-zA-Z]+\s*\{\s*([^,\s\}]+)", btxt, re.I):
             entries += 1
             keys.add(km.group(1).strip())
-        for ym in re.findall(r"\byear\s*=\s*[\{\"']?\s*(19[5-9]\d|20[0-2]\d)\s*[\}\"']?", btxt, re.I):
+        for ym in re.findall(r"\byear\s*=\s*[\{\"']?\s*(19[5-9]\d|20\d{2})\s*[\}\"']?", btxt, re.I):
             yi = int(ym)
-            if yi <= 2026:
+            if yi <= CURRENT_YEAR:
                 years.append(yi)
-    rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
+    rec = sum(1 for y in years if RECENT_START <= y <= CURRENT_YEAR) / len(years) if years else 0.0
     return entries, round(rec, 3), keys
 
 
@@ -354,8 +378,8 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
         bib_keys = set(re.findall(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}", raw))
         bibs = re.findall(r"\\bibitem\b", raw)
         if bibs:
-            years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", raw[raw.find("\\bibitem"):]) if int(y) <= 2026]
-            rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
+            years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20\d{2})\b", raw[raw.find("\\bibitem"):]) if int(y) <= CURRENT_YEAR]
+            rec = sum(1 for y in years if RECENT_START <= y <= CURRENT_YEAR) / len(years) if years else 0.0
             return len(bibs), round(rec, 3), "inline-bibitem", bib_keys
 
     m = re.search(r"(?:^|\n)#*\s*(?:References|REFERENCES)\s*:?\s*\n(.*)", raw, re.S)
@@ -364,8 +388,8 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
     rtxt = m.group(1)
     bnums = re.findall(r"(?:^|\n)\s*\[(\d{1,3})\]", rtxt)
     cnt = max(int(x) for x in bnums) if bnums else len([ln for ln in rtxt.splitlines() if len(ln.strip()) >= 20])
-    years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
-    rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
+    years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20\d{2})\b", rtxt) if int(y) <= CURRENT_YEAR]
+    rec = sum(1 for y in years if RECENT_START <= y <= CURRENT_YEAR) / len(years) if years else 0.0
     return cnt, round(rec, 3), "inline-text", set()
 
 
@@ -387,79 +411,114 @@ def _strip_subfigures(blk: str) -> str:
     return "".join(out)
 
 
+LATEX_LABEL = re.compile(r"\\label\s*\{([^{}]+)\}")
+LATEX_REFERENCE = re.compile(
+    r"\\(?:ref|cref|Cref|autoref|Autoref|eqref|figref|tabref|Figref|Tabref|fref|tref|subref|labelcref)"
+    r"\*?\s*\{([^{}]+)\}"
+)
+LATEX_REFERENCE_RANGE = re.compile(r"\\(?:crefrange|Crefrange)\s*\{([^{}]+)\}\s*\{([^{}]+)\}")
+LATEX_LINK_REFERENCE = re.compile(r"\\hyperref\s*\[([^\]]+)\]")
+
+
+def latex_references(raw: str) -> set[str]:
+    keys = set()
+    for group in LATEX_REFERENCE.findall(raw):
+        keys.update(label.strip() for label in group.split(",") if label.strip())
+    for start, end in LATEX_REFERENCE_RANGE.findall(raw):
+        keys.update((start.strip(), end.strip()))
+    keys.update(label.strip() for label in LATEX_LINK_REFERENCE.findall(raw))
+    return keys
+
+
 def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[str]]:
     orphans = []
     terse = []
 
     if ext == ".tex":
-        ref_macros = r"(?:ref|cref|Cref|autoref|eqref|figref|tabref|Figref|Tabref|fref|tref)"
-        for env in ["figure", "table"]:
-            for m in re.finditer(rf"\\begin\{{{env}\*?\}}(.*?)\\end\{{{env}\*?\}}", raw, re.S):
-                blk = m.group(1)
-                top_blk = _strip_subfigures(blk) if env == "figure" else blk
-                # Balanced-brace extraction for top-level \caption{...} inside block
-                for cm in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\s*\{", top_blk):
-                    cap_raw, _ = extract_balanced_braces(top_blk, cm.end() - 1)
-                    cap_txt = strip_latex_noise(cap_raw)
-                    if env == "figure" and len(cap_txt.split()) < 6:
-                        terse.append(cap_txt[:50])
-                lbls = re.findall(r"\\label\{([^}]+)\}", top_blk)
-                if not lbls:
-                    lbls = re.findall(r"\\label\{([^}]+)\}", blk)
-                # Keep top-level figure/table label (ignore sec/eq labels)
-                for lbl in lbls:
-                    if lbl.startswith(("sec:", "eq:", "subsec:")):
-                        continue
-                    # Check standard \ref{lbl} or comma-separated \cref{a,b}
-                    short = lbl.split(":", 1)[1] if ":" in lbl else lbl
-                    pat_ref = rf"\\{ref_macros}\{{[^}}]*(?<![A-Za-z0-9_:\-])(?:{re.escape(lbl)}|{re.escape(short)})(?![A-Za-z0-9_:\-])"
-                    if not re.search(pat_ref, raw):
-                        orphans.append(f"{env}:{lbl}")
+        references = latex_references(raw)
+        for env in ("figure", "table"):
+            for match in re.finditer(rf"\\begin\{{{env}\*?\}}(.*?)\\end\{{{env}\*?\}}", raw, re.S):
+                block = match.group(1)
+                top_block = _strip_subfigures(block) if env == "figure" else block
+                for cap in re.finditer(r"\\caption\*?(?:\[[^\]]*\])?\s*\{", top_block):
+                    caption, _ = extract_balanced_braces(top_block, cap.end() - 1)
+                    caption = strip_latex_noise(caption)
+                    if env == "figure" and len(caption.split()) < 6:
+                        terse.append(caption[:50])
+                parent_labels = [label.strip() for label in LATEX_LABEL.findall(top_block)]
+                all_labels = set(label.strip() for label in LATEX_LABEL.findall(block))
+                if all_labels and all_labels.isdisjoint(references):
+                    for label in parent_labels or sorted(all_labels):
+                        if not label.startswith(("sec:", "eq:", "subsec:")):
+                            orphans.append(f"{env}:{label}")
     else:
-        declared_figs = set()
-        for m in re.finditer(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*(\d{1,2})\s*[:.]\s*([^\n]+)", raw, re.I):
-            num = int(m.group(1))
-            declared_figs.add(num)
-            if len(m.group(2).strip().split()) < 6:
-                terse.append(f"Fig.{num}: {m.group(2).strip()[:40]}")
-        if declared_figs:
-            body_without_caps = re.sub(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*\d{1,2}\s*[:.][^\n]+", "", raw, flags=re.I)
-            cited_figs = {int(x) for x in re.findall(r"\b(?:Fig\.|Figure)\s*(\d{1,2})\b", body_without_caps, re.I)}
-            for fnum in sorted(declared_figs - cited_figs):
-                orphans.append(f"unreferenced Fig.{fnum}")
-            for fnum in sorted(cited_figs - declared_figs):
-                orphans.append(f"missing caption for Fig.{fnum}")
+        number = r"(?:S?\d+(?:[.-]\d+)?|(?-i:[IVXLCDM]+))"
+        for kind, names in (("Fig.", r"Fig\.|Figure"), ("Table ", "Table")):
+            caption_pattern = re.compile(
+                rf"^[ \t]*(?:\*\*)?(?:{names})[ \t]*({number})[ \t]*[.:|](?:\*\*)?[ \t]+([^\n]+)",
+                re.I | re.M,
+            )
+            declared = set()
+            for match in caption_pattern.finditer(raw):
+                label = match[1].upper()
+                declared.add(label)
+                if kind == "Fig." and len(match[2].strip().split()) < 6:
+                    terse.append(f"{kind}{label}: {match[2].strip()[:40]}")
+            body = caption_pattern.sub("", raw)
+            callout = re.compile(rf"\b(?:{names})[ \t]*({number})(?:[a-h])?\b", re.I)
+            cited = {label.upper() for label in callout.findall(body)}
+            orphans.extend(f"unreferenced {kind}{label}" for label in sorted(declared - cited))
+            orphans.extend(f"missing caption for {kind}{label}" for label in sorted(cited - declared))
 
     return orphans, terse
 
 
+# Spellings commonly encountered in mechanics plots, prose and exported Word text.
+UNIT_SEPARATOR = r"(?:[ \t~]*[·⋅][ \t~]*|[ \t~]+)"
+COMPOUND_UNITS = (
+    (rf"kg(?:[ \t]*/[ \t]*m\^?[ \t]*3|{UNIT_SEPARATOR}m\^?[ \t]*-3)", "kg/m^3"),
+    (rf"g(?:[ \t]*/[ \t]*cm\^?[ \t]*3|{UNIT_SEPARATOR}cm\^?[ \t]*-3)", "g/cm^3"),
+    (rf"m(?:[ \t]*/[ \t]*s\^?[ \t]*2|{UNIT_SEPARATOR}s\^?[ \t]*-2)", "m/s^2"),
+    (rf"m(?:[ \t]*/[ \t]*s|{UNIT_SEPARATOR}s\^?-1)", "m/s"),
+    (rf"N{UNIT_SEPARATOR}m", "N·m"),
+)
+METRIC_PATTERN = re.compile(
+    r"(?<![\d.])(?P<number>[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d{1,3})?)"
+    r"(?:[ \t~]*\$?(?P<unit>%|°[ \t]*C\b|°(?![ \t]*C\b)|(?:kg/m\^3|g/cm\^3|m/s\^2|m/s|km/h|N·m|N/mm|N/m|"
+    r"kHz|Hz|MPa|mPa|kPa|Pa|mm|cm|ms|deg|rad|kN|N|kg|W|s|m)(?![A-Za-z0-9/^])))?"
+    r"(?!\d|\.\d)",
+)
+
+
+def metric_tokens(text: str) -> set[tuple[Decimal, str]]:
+    """Match common quantities by normalized spelling, preserving scale and dimensions."""
+    normalized = unicodedata.normalize("NFKC", text).replace("−", "-")
+    for pattern, canonical in COMPOUND_UNITS:
+        normalized = re.sub(pattern + r"(?![A-Za-z0-9/^])", canonical, normalized)
+    tokens = set()
+    for match in METRIC_PATTERN.finditer(normalized):
+        number, unit = match.groups()
+        if unit is None and not any(char in number for char in ".eE"):
+            continue
+        symbol = re.sub(r"[ 	]+", "", unit or "")
+        tokens.add((Decimal(number), "deg" if symbol == "°" else symbol))
+    return tokens
+
+
 def check_abstract_body_numeric_consistency(abs_txt: str, raw: str, ext: str) -> list[str]:
-    """Verify quantitative metrics (percentages, decimals, Hz/ms/deg values) in Abstract appear in Body."""
     if not abs_txt:
         return []
-    # Build body outside Abstract
     if ext == ".tex":
         body = re.sub(r"\\begin\{abstract\}.*?\\end\{abstract\}", " ", raw, flags=re.S)
-        body_clean = strip_latex_noise(body)
+        body = re.split(r"\\(?:begin\{thebibliography\}|bibliography\{|printbibliography\b)", body, maxsplit=1)[0]
+        body = strip_latex_noise(body)
     else:
         m = re.search(r"(?:^|\n)#*\s*Abstract.*?(?=\n\s*(?:#+\s+|\*\*)?(?:1\.|I\.|Introduction|Keywords)|\n\s*#+\s+)", raw, re.S | re.I)
-        body_clean = raw.replace(m.group(0), " ") if m else raw
-    if len(body_clean.split()) < 40:
-        return []
-
-    body_norm = re.sub(r"\s+", "", body_clean.lower())
-    # Extract concrete metric numbers: percentages (e.g., 34.2%), decimals (e.g., 0.14), or multi-digit/unit metrics (200 Hz, 15 deg)
-    nums = set()
-    for m in re.finditer(r"(\d+\.\d+%?|\d+%|(?:\d{2,}|\d+\.\d+)\s*(?:Hz|ms|kPa|MPa|deg|mm|cm|m/s|km/h))", abs_txt, re.I):
-        tok = re.sub(r"\s+", "", m.group(1).lower())
-        nums.add(tok)
-
-    missing = []
-    for tok in sorted(nums):
-        num_core = re.sub(r"[a-z%/]+$", "", tok)
-        if tok not in body_norm and num_core not in body_norm:
-            missing.append(tok)
-    return missing
+        body = raw.replace(m.group(0), " ") if m else raw
+        body = re.split(r"(?im)^[ \t]*#*[ \t]*References[ \t]*:?[ \t]*$", body, maxsplit=1)[0]
+    body_tokens = metric_tokens(body)
+    missing = metric_tokens(abs_txt) - body_tokens
+    return [f"{number:f}{unit}" for number, unit in sorted(missing)]
 
 
 def check_symbol_hygiene(raw: str, ext: str) -> list[str]:
@@ -571,7 +630,7 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
         add("References Count", "WARN", 0, f"{rlo}-{rhi}", "No bibliography detected; pass --bib <file.bib> if external")
     else:
         add("References Count", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi}", ref_src)
-        add("Recent 5-Year Share (2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
+        add(f"Recent 5-Year Share ({RECENT_START}-{CURRENT_YEAR})", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
 
     if ext == ".tex" and bib_keys:
         cited_all = set()
@@ -597,6 +656,15 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
             "0 vertical rules",
             "Remove vertical grid lines (|) in favor of booktabs \\toprule/\\midrule/\\bottomrule" if vert_specs else "No vertical tabular grid lines",
         )
+
+    if ext == ".tex":
+        known_labels = {label.strip() for label in LATEX_LABEL.findall(raw)}
+        unresolved = sorted(latex_references(raw) - known_labels)
+        if unresolved and re.search(r"\\externaldocument\b", raw):
+            note = "Check against external documents or the compiled project: " + ", ".join(unresolved[:6])
+        else:
+            note = ", ".join(unresolved[:6])
+        add("LaTeX Label References", "WARN" if unresolved else "PASS", len(unresolved), "0 unresolved in source", note)
 
     orphans, terse_caps = check_figures_tables_captions(raw, ext)
     add("Orphan Figures/Tables", "WARN" if orphans else "PASS", len(orphans), "0", ", ".join(orphans[:6]))

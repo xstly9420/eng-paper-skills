@@ -43,7 +43,7 @@ Grounded in **295 English domain-matched papers** (`EN-Robotics` n=237, `EN-Mech
 
 - **Modeling (05)**: Place a **System Architecture / Signal-Flow Diagram** first, walk through the Input-Processing-Output (I-P-O) chain, lock coordinate frames `{W}`, `{B}`, `{C}` and simplifications, then write equations and solver parameters.
 - **Setup (06)**: State simulator versions, CPU/GPU, and sensor rates **once**. Separate fitting/calibration trials from holdout test trials in a Test Matrix table. Pair 1 classical baseline + 1 SOTA + 1–2 ablations (`w/o Slip Comp.`).
-- **Results (07)**: Open every paragraph with the finding, put `(Fig. X)` at the end, split multi-condition results into 4–6-sentence mechanism-driven paragraphs, and point to `Table X` for full numbers instead of narrating cells.
+- **Results (07)**: Lead direct comparisons with their finding and orient readers first when a figure needs context. Split by question or condition and use tables for full results. See [paragraph and evidence](paragraph_and_evidence.md).
 
 ### Results & Modeling Phrase Bank
 - **I-P-O Chain**: *"At each 200 Hz control tick, state estimation fuses IMU kinematics and leg odometry into body twist $\hat{v}_B$, which feeds the convex QP to yield desired ground reaction forces $f_i^*$ mapped to joint torques via Jacobian transpose."*

@@ -11,7 +11,13 @@ import re
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
+import unicodedata
+
+CURRENT_YEAR = date.today().year
+RECENT_START = CURRENT_YEAR - 4
 
 VENUE_BASELINES = {
     "ZH-Core": {
@@ -137,16 +143,20 @@ def extract_keywords(raw: str) -> list:
     return [k.strip(" .;，；·") for k in re.split(r"[;；,，、]|\s{2,}", kw_raw) if len(k.strip(" .;，；·")) >= 1]
 
 
+REFERENCE_HEADING = re.compile(r"(?m)^[ \t]*#*[ \t]*参[ \t]*考[ \t]*文[ \t]*献[ \t]*[：:]?[ \t]*$")
+REFERENCE_ENTRY = re.compile(r"(?m)^[ \t]*\[[ \t]*(\d{1,3})[ \t]*\]")
+
+
 def extract_references(raw: str) -> tuple[int, float]:
-    m = re.search(r"(?:^|\n)#*\s*参\s*考\s*文\s*献\s*[：:]?\s*\n(.*)", raw, re.S)
-    if not m:
+    parts = REFERENCE_HEADING.split(raw, maxsplit=1)
+    if len(parts) == 1:
         return 0, 0.0
-    rtxt = m.group(1)
-    bnums = re.findall(r"(?:^|\n)\s*[\[\［]\s*(\d{1,3})\s*[\]\］]", rtxt)
-    cnt = max(int(x) for x in bnums) if bnums else len([ln for ln in rtxt.splitlines() if len(ln.strip()) >= 15])
-    years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
-    rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
-    return cnt, round(rec, 3)
+    rtxt = unicodedata.normalize("NFKC", parts[1])
+    numbers = REFERENCE_ENTRY.findall(rtxt)
+    count = len(numbers) if numbers else len([line for line in rtxt.splitlines() if len(line.strip()) >= 15])
+    years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20\d{2})\b", rtxt) if int(y) <= CURRENT_YEAR]
+    recent = sum(1 for y in years if RECENT_START <= y <= CURRENT_YEAR) / len(years) if years else 0.0
+    return count, round(recent, 3)
 
 
 def check_zh_figures_tables(raw: str) -> tuple[list[str], list[str]]:
@@ -188,36 +198,66 @@ def check_zh_figures_tables(raw: str) -> tuple[list[str], list[str]]:
             caption_lines.add(full_ln)
             if prefix == "图" and len(cap) < 8:
                 terse.append(f"图{fid}: {cap_raw[:30]}")
-        if declared:
-            body_lines = [ln for ln in scan_txt.splitlines() if ln not in caption_lines]
-            body_no_caps = "\n".join(body_lines)
-            cited = set(re.findall(rf"{prefix}\s*(\d+(?:[\.\-]\d+)?)", body_no_caps))
-            for fn in sorted(declared - cited):
-                orphans.append(f"{label}{fn}未在正文引用")
-            for fn in sorted(cited - declared):
-                orphans.append(f"正文引用{label}{fn}但缺{label}题")
+        body_lines = [ln for ln in scan_txt.splitlines() if ln not in caption_lines]
+        body_no_caps = "\n".join(body_lines)
+        cited = set(re.findall(rf"{prefix}\s*(\d+(?:[\.\-]\d+)?)", body_no_caps))
+        for fn in sorted(declared - cited):
+            orphans.append(f"{label}{fn}未在正文引用")
+        for fn in sorted(cited - declared):
+            orphans.append(f"正文引用{label}{fn}但缺{label}题")
     return orphans, terse
 
 
-def check_zh_citation_loop(raw: str, ref_cnt: int) -> list[int]:
-    """Detect citation indices [N] in prose exceeding the detected reference list length."""
-    if ref_cnt <= 0:
-        return []
-    body = re.split(r"(?:^|\n)#*\s*参\s*考\s*文\s*献", raw, maxsplit=1)[0]
-    norm_body = body.translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+def check_zh_citation_loop(raw: str) -> list[int] | None:
+    """Return cited numbers missing from the list, or None for unnumbered references."""
+    parts = REFERENCE_HEADING.split(raw, maxsplit=1)
+    ref_numbers = set()
+    if len(parts) == 2:
+        ref_numbers = set(map(int, REFERENCE_ENTRY.findall(unicodedata.normalize("NFKC", parts[1]))))
+    body = unicodedata.normalize("NFKC", parts[0]).replace("−", "-")
     cited = set()
-    for grp in re.findall(r"[\[\［]\s*([\d,\s\-–]+)\s*[\]\］]", norm_body):
-        for part in re.split(r"[,，\s]+", grp):
-            m_rng = re.match(r"^(\d+)[\-–](\d+)$", part.strip())
-            if m_rng:
-                a, b = int(m_rng.group(1)), int(m_rng.group(2))
-                if 1 <= a <= b <= a + 30:
-                    cited.update(range(a, b + 1))
-            elif part.strip().isdigit():
-                k = int(part.strip())
-                if 1 <= k <= 500:
-                    cited.add(k)
-    return sorted(k for k in cited if k > ref_cnt)
+    for group in re.findall(r"\[([\d,、\s\-–]+)\]", body):
+        for part in re.split(r"[,、]", group):
+            item = re.fullmatch(r"\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*", part)
+            if item:
+                first = int(item[1])
+                last = int(item[2]) if item[2] else first
+                cited.update(range(first, last + 1))
+    if not ref_numbers and not cited:
+        return None
+    return sorted(cited - ref_numbers)
+
+
+# Spellings commonly encountered in mechanics plots, prose and exported Word text.
+UNIT_SEPARATOR = r"(?:[ \t~]*[·⋅][ \t~]*|[ \t~]+)"
+COMPOUND_UNITS = (
+    (rf"kg(?:[ \t]*/[ \t]*m\^?[ \t]*3|{UNIT_SEPARATOR}m\^?[ \t]*-3)", "kg/m^3"),
+    (rf"g(?:[ \t]*/[ \t]*cm\^?[ \t]*3|{UNIT_SEPARATOR}cm\^?[ \t]*-3)", "g/cm^3"),
+    (rf"m(?:[ \t]*/[ \t]*s\^?[ \t]*2|{UNIT_SEPARATOR}s\^?[ \t]*-2)", "m/s^2"),
+    (rf"m(?:[ \t]*/[ \t]*s|{UNIT_SEPARATOR}s\^?-1)", "m/s"),
+    (rf"N{UNIT_SEPARATOR}m", "N·m"),
+)
+METRIC_PATTERN = re.compile(
+    r"(?<![\d.])(?P<number>[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d{1,3})?)"
+    r"(?:[ \t~]*\$?(?P<unit>%|°[ \t]*C\b|°(?![ \t]*C\b)|(?:kg/m\^3|g/cm\^3|m/s\^2|m/s|km/h|N·m|N/mm|N/m|"
+    r"kHz|Hz|MPa|mPa|kPa|Pa|mm|cm|ms|deg|rad|kN|N|kg|W|s|m)(?![A-Za-z0-9/^])))?"
+    r"(?!\d|\.\d)",
+)
+
+
+def metric_tokens(text: str) -> set[tuple[Decimal, str]]:
+    """Match common quantities by normalized spelling, preserving scale and dimensions."""
+    normalized = unicodedata.normalize("NFKC", text).replace("−", "-")
+    for pattern, canonical in COMPOUND_UNITS:
+        normalized = re.sub(pattern + r"(?![A-Za-z0-9/^])", canonical, normalized)
+    tokens = set()
+    for match in METRIC_PATTERN.finditer(normalized):
+        number, unit = match.groups()
+        if unit is None and not any(char in number for char in ".eE"):
+            continue
+        symbol = re.sub(r"[ 	]+", "", unit or "")
+        tokens.add((Decimal(number), "deg" if symbol == "°" else symbol))
+    return tokens
 
 
 def check_abstract_body_numeric_consistency(abs_txt: str, raw: str) -> list[str]:
@@ -228,22 +268,17 @@ def check_abstract_body_numeric_consistency(abs_txt: str, raw: str) -> list[str]
         raw,
         re.S,
     )
-    body_clean = raw.replace(m.group(0), " ") if m else raw
-    # Strip references section from body_clean check? Actually keep results/tables/conclusion
-    if len(re.sub(r"\s+", "", body_clean)) < 120:
-        return []
-
-    body_norm = re.sub(r"\s+", "", body_clean.lower())
-    nums = set()
-    for nm in re.finditer(r"(\d+\.\d+%?|\d+%|(?:\d{2,}|\d+\.\d+)\s*(?:Hz|ms|kPa|MPa|deg|mm|cm|m/s|km/h|°))", abs_txt, re.I):
-        nums.add(re.sub(r"\s+", "", nm.group(1).lower()))
-
-    missing = []
-    for tok in sorted(nums):
-        num_core = re.sub(r"[a-z%°/]+$", "", tok)
-        if tok not in body_norm and num_core not in body_norm:
-            missing.append(tok)
-    return missing
+    body = raw.replace(m.group(0), " ") if m else raw
+    body = REFERENCE_HEADING.split(body, maxsplit=1)[0]
+    body = re.sub(
+        r"(?ims)^[ \t]*#*[ \t]*(?:English Title[^\n]*|Abstract\b[^\n]*)\n.*?"
+        r"(?=\n[ \t]*#+[ \t]|\n[ \t]*(?:第[ \t]*[1一][ \t]*章|\d+[ \t]*引言)|\Z)",
+        " ",
+        body,
+    )
+    body_tokens = metric_tokens(body)
+    missing = metric_tokens(abs_txt) - body_tokens
+    return [f"{number:f}{unit}" for number, unit in sorted(missing)]
 
 
 def check_symbol_hygiene(raw: str) -> list[str]:
@@ -344,17 +379,18 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
         add("参考文献数量", "FAIL", 0, f"{rlo}-{rhi} 篇", "未检测到参考文献列表（GB/T 7714）")
     else:
         add("参考文献数量", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi} 篇")
-        add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
-        oob_cites = check_zh_citation_loop(raw, ref_cnt)
+        add(f"近5年文献占比({RECENT_START}-{CURRENT_YEAR})", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
+    missing_cites = check_zh_citation_loop(raw)
+    if missing_cites is not None:
         add(
             "文献序号引用闭环",
-            "WARN" if oob_cites else "PASS",
-            len(oob_cites),
-            "0 越界",
-            "越界编号: " + ",".join(f"[{x}]" for x in oob_cites[:6]) if oob_cites else "正文引用编号均落在参考文献表内",
+            "WARN" if missing_cites else "PASS",
+            len(missing_cites),
+            "0 处缺号",
+            "缺失编号: " + ",".join(f"[{x}]" for x in missing_cites[:6]) if missing_cites else "正文引用编号均在参考文献表中",
         )
-        has_en_abs = bool(re.search(r"\bAbstract\b.*?\bKey\s*words\b", raw, re.S | re.I))
-        add("英文双语摘要完整性", "PASS" if has_en_abs else "WARN", has_en_abs, "True", "中文核心与学位论文须配英文 Abstract 与 Key words")
+    has_en_abs = bool(re.search(r"\bAbstract\b.*?\bKey\s*words\b", raw, re.S | re.I))
+    add("英文双语摘要完整性", "PASS" if has_en_abs else "WARN", has_en_abs, "True", "按目标期刊或学校要求核对英文摘要与关键词")
 
     # 7. 孤立图表、图题与数学符号规范
     orphans, terse_caps = check_zh_figures_tables(raw)

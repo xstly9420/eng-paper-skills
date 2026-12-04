@@ -27,11 +27,13 @@ Empirical baselines calibrated on **295 English domain-matched papers** (within 
 | **Intro Citation Share** | **56.1%** of all body citations | **48.3%** of all body citations |
 | **Code / Video Link Rate** | **46.6%** | **22.4%** |
 | **References Count** | **31 refs** (IQR 24–42.8) | **38 refs** (IQR 27.8–56.2) |
-| **Recent 5-Year Share (2021–2026)** | **47.1%** (IQR 27.3–66.3%) | **27.6%** (foundational Bekker/snow recall) |
+| **Historical Recency Baseline (2021–2026)** | **47.1%** (IQR 27.3–66.3%) | **27.6%** (foundational Bekker/snow recall) |
 
 ---
 
 ## 2. Formatting & Template Conventions
+
+Use the current venue template and submission stage. See [LaTeX workflow](latex_workflow.md) for class selection, including RA-L review and final formats.
 
 ### `EN-Robotics` (IEEE T-RO / RA-L / ICRA / IROS / MDPI)
 - **LaTeX Class**: `\documentclass[journal]{IEEEtran}` or `ieeeconf` (`letterpaper, 10pt, conference`).
@@ -41,4 +43,4 @@ Empirical baselines calibrated on **295 English domain-matched papers** (within 
 ### `EN-Mechanics` (Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere)
 - **LaTeX Class**: `elsarticle.cls` (Elsevier) or `copernicus.cls` (The Cryosphere).
 - **Bibliography**: Primarily **Author-Year** (`natbib` `\citep{Bekker1969}`, `\citet{Mahonen2024}`); MDPI/Springer mechanics journals use numbered `[1]`. Always check the target journal's `Guide for Authors`.
-- **Mandatory Front/Back Matter**: **Highlights** (3–5 bullets, max 85 chars each), `CRediT authorship contribution statement`, `Declaration of competing interest`, `Data availability`.
+- **Possible Front/Back Matter (verify by venue):** **Highlights** (3–5 bullets, max 85 chars each), `CRediT authorship contribution statement`, `Declaration of competing interest`, `Data availability`.
