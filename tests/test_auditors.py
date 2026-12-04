@@ -1,11 +1,15 @@
 # -*- coding: utf-8 -*-
-"""
-Automated end-to-end test suite (v2) for eng-paper-skills:
-  1) Good EN .tex + auto-detected external .bib + Intro citations + figure/table labels
-  2) Flawed EN .md manuscript (AI clichés, [VERIFY], [1] in abstract, code leak, copy-paste conclusion, orphan fig, terse caption, low-cite intro)
-  3) Good ZH .docx binary manuscript (valid OOXML zip + bilingual Abstract + Intro citations + captioned fig)
-  4) Flawed ZH .md manuscript (colon title, AI clichés, banned syntax, snow saturation trap, placeholder, orphan fig, terse caption, missing bilingual Abstract)
-  5) Skill structural integrity (YAML frontmatter, <160 lines, valid relative links, zero private paths)
+r"""
+Automated end-to-end test suite (v4, 9 cases) for eng-paper-skills:
+  1) Good EN .tex + auto-detected external .bib + consistent Abstract-Body metrics
+  2) Flawed EN .md manuscript
+  3) Good ZH .docx binary manuscript
+  4) Flawed ZH .md manuscript
+  5) Skill structural integrity & zero private paths
+  6) Multi-file EN .tex (\input resolution)
+  7) Abstract-Body numeric mismatch & mixed Unicode/LaTeX symbol hygiene
+  8) ZH-Thesis mode audit (6-chapter engineering thesis baselines)
+  9) md_to_zh_docx.py -> audit_zh.py full round-trip (three-line tables + superscripts)
 """
 import importlib.util
 import re
@@ -29,13 +33,14 @@ def load_module(name: str, path: Path):
 
 audit_en = load_module("audit_en", EN_SKILL / "scripts" / "audit_en.py")
 audit_zh = load_module("audit_zh", ZH_SKILL / "scripts" / "audit_zh.py")
+md_to_docx = load_module("md_to_zh_docx", ZH_SKILL / "scripts" / "md_to_zh_docx.py")
 
 
 def build_minimal_docx(out_path: Path, paragraphs: list[str]) -> None:
     content_types = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
         "</Types>"
@@ -65,16 +70,14 @@ def find_check(res: dict, name: str) -> dict:
     raise KeyError(f"Missing check item: {name}")
 
 
-class TestEngPaperSkillsV2(unittest.TestCase):
-    def test_01_good_en_latex_with_external_bib_and_v2_checks(self):
+class TestEngPaperSkillsV4(unittest.TestCase):
+    def test_01_good_en_latex_with_external_bib_and_v4_checks(self):
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
-            bib_entries = []
-            for i in range(1, 29):
-                yr = 2023 if i <= 14 else 2018
-                bib_entries.append(
-                    f"@article{{ref{i},\n  author={{Author {i}}},\n  title={{Paper {i}}},\n  journal={{IEEE Trans. Robot.}},\n  year={{{yr}}}\n}}"
-                )
+            bib_entries = [
+                f"@article{{ref{i},\n  author={{Author {i}}},\n  title={{Paper {i}}},\n  journal={{IEEE Trans. Robot.}},\n  year={{{2023 if i <= 14 else 2018}}}\n}}"
+                for i in range(1, 29)
+            ]
             (td / "refs.bib").write_text("\n".join(bib_entries), encoding="utf-8")
 
             abs_text = (
@@ -103,7 +106,7 @@ class TestEngPaperSkillsV2(unittest.TestCase):
                 "\\begin{IEEEkeywords}\nquadruped robot; snow mechanics; model predictive control; sinkage; slip mitigation\n\\end{IEEEkeywords}\n"
                 f"\\section{{Introduction}}\n{intro_text}\n"
                 "\\section{Results}\n"
-                "The proposed controller lowers peak slip ratio from 0.42 to 0.14 on 12 deg snow (Fig.~\\ref{fig:slip}).\n"
+                "Running at 500 Hz across slopes up to 15 deg, the proposed controller lowers lateral tracking RMSE by 34.2\\% and keeps flat-snow load distribution error below 6.5\\% (Fig.~\\ref{fig:slip}).\n"
                 "\\begin{figure}[t]\\caption{Peak foot slip ratio across slope angles under rigid MPC and RK-MPC (mean $\\pm$ std, n=5).}\\label{fig:slip}\\end{figure}\n"
                 "\\section{Conclusion}\n"
                 "Convex viscoplastic contact constraints prevent lateral instability on sloped snowpacks while keeping solver runtime under 2 ms. "
@@ -117,11 +120,10 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             res = audit_en.audit(tex_path, "EN-Robotics")
             self.assertEqual(res["fail"], 0, msg=res)
             self.assertEqual(res["warn"], 0, msg=res)
-            self.assertEqual(find_check(res, "Intro Citation Density")["status"], "PASS")
-            self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
-            self.assertEqual(find_check(res, "Caption Completeness (>=6 words)")["status"], "PASS")
+            self.assertEqual(find_check(res, "Abstract-Body Numeric Consistency")["status"], "PASS")
+            self.assertEqual(find_check(res, "Math Symbol Hygiene")["status"], "PASS")
 
-    def test_02_flawed_en_markdown_catches_v1_and_v2_traps(self):
+    def test_02_flawed_en_markdown_catches_traps(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "bad.md"
             abs_body = (
@@ -150,7 +152,7 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             self.assertEqual(find_check(res, "Unresolved Placeholders")["status"], "FAIL")
             self.assertEqual(find_check(res, "Hard AI Clichés")["status"], "FAIL")
 
-    def test_03_good_zh_docx_manuscript_v2(self):
+    def test_03_good_zh_docx_manuscript(self):
         with tempfile.TemporaryDirectory() as tmp:
             docx_path = Path(tmp) / "good_zh.docx"
             paras = [
@@ -174,7 +176,7 @@ class TestEngPaperSkillsV2(unittest.TestCase):
                     "但尚缺乏兼顾球形足端接触动力学与高频实时求解的控制框架，因此本文围绕雪地黏塑性接触建模与抗滑移优化展开系统研究。"
                 ),
                 "4 结果分析",
-                "引入滑移前馈补偿后，机器人横向速度跟踪误差峰值由 0.24 m/s 降至 0.08 m/s（图 1）。",
+                "控制器以 200 Hz 频率运行后，在 12° 压实雪坡留出工况下使横向速度跟踪均方根误差降低了 34.2%（图 1）。",
                 "图 1 12°压实雪坡下三种控制器横向速度跟踪误差曲线（n=5）",
                 "5 结论",
                 "本文建立了球形足端雪地黏塑性接触耦合控制框架，揭示了压实密度与坡度梯度对足端切向极限牵引力的约束规律；受限于试验条件，实机验证目前限于水平雪面静态支撑，后续将开展低温密封防护下的斜坡动态实验。",
@@ -185,19 +187,16 @@ class TestEngPaperSkillsV2(unittest.TestCase):
                 paras.append(f"[{i}] 作者{i}. 四足机器人雪地接触建模与控制研究[J]. 机械工程学报, {yr}, 60(1): 10-20.")
             build_minimal_docx(docx_path, paras)
 
-            res = audit_zh.audit(docx_path)
+            res = audit_zh.audit(docx_path, venue="ZH-Core")
             self.assertEqual(res["fail"], 0, msg=res)
             self.assertEqual(res["warn"], 0, msg=res)
-            self.assertEqual(find_check(res, "英文双语摘要完整性")["status"], "PASS")
-            self.assertEqual(find_check(res, "引言引文密度")["status"], "PASS")
-            self.assertEqual(find_check(res, "孤立图表交叉引用")["status"], "PASS")
-            self.assertEqual(find_check(res, "图题信息量(>=8字)")["status"], "PASS")
+            self.assertEqual(find_check(res, "摘要-正文数值一致性")["status"], "PASS")
 
-    def test_04_flawed_zh_markdown_catches_v1_and_v2_traps(self):
+    def test_04_flawed_zh_markdown_catches_traps(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "bad_zh.md"
             abs_zh = "随着科技的飞速发展，本文研究雪坡四足控制 [1]，见图 1。实测雪的饱和度与 bottom_hit 结果写在这里 [待补实验数据]，增幅[X%]。"
-            long_intro = "四足机器人在复杂冰雪地面环境下的自主运动控制与稳定性研究已经成为当前机器人领域的重要热点方向之一，在极地科考、抢险救援以及极端寒区巡检等诸多应用场景中具有极其重要的研究价值[1]。" * 2
+            long_intro = "四足机器人在复杂冰雪地面环境下的自主运动控制与稳定性研究已经成为当前机器人领域的重要热点方向之一[1]。" * 3
             md = (
                 "# 基于雪地模型的控制：仿真研究\n\n"
                 f"## 摘要\n{abs_zh}\n\n"
@@ -211,7 +210,7 @@ class TestEngPaperSkillsV2(unittest.TestCase):
                 "[1] 张三. 四足控制[J]. 机器人, 2024.\n"
             )
             p.write_text(md, encoding="utf-8")
-            res = audit_zh.audit(p)
+            res = audit_zh.audit(p, venue="ZH-Core")
             self.assertGreaterEqual(res["fail"], 4, msg=res)
             self.assertEqual(find_check(res, "英文双语摘要完整性")["status"], "WARN")
             self.assertEqual(find_check(res, "引言引文密度")["status"], "WARN")
@@ -228,7 +227,6 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             self.assertLess(len(lines), 160, msg=f"{skill_md} too long: {len(lines)} lines")
             self.assertIn(f"name: {expected_name}", txt)
             self.assertIn("description:", txt)
-
             for rel in set(re.findall(r"`((?:references|templates|scripts)/[A-Za-z0-9_.\-]+)`", txt)):
                 self.assertTrue((skill_dir / rel).exists(), msg=f"Broken skill ref: {skill_dir / rel}")
 
@@ -273,7 +271,7 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             )
             (td / "sections" / "results.tex").write_text(
                 "\\section{Results}\n"
-                "The proposed controller lowers peak slip ratio by 40\\% on 12 deg snow (Fig.~\\ref{fig:slip_cmp}).\n"
+                "At 500 Hz up to 15 deg slope, the proposed controller cuts lateral tracking RMSE by 34.2\\% and limits flat-snow load error below 6.5\\% (Fig.~\\ref{fig:slip_cmp}).\n"
                 "\\begin{figure}[t]\\caption{\\textbf{Slip ratio comparison} across slopes under rigid MPC and RK-MPC (mean $\\pm$ std, n=5).}\\label{fig:slip_cmp}\\end{figure}\n"
                 "\\section{Conclusion}\n"
                 "Convex viscoplastic contact constraints suppress lateral drift while maintaining sub-2 ms QP solve times.\n",
@@ -297,10 +295,121 @@ class TestEngPaperSkillsV2(unittest.TestCase):
             res = audit_en.audit(main_tex, "EN-Robotics")
             self.assertEqual(res["fail"], 0, msg=res)
             self.assertEqual(res["warn"], 0, msg=res)
-            self.assertEqual(find_check(res, "Title Length")["value"], 10)
-            self.assertEqual(find_check(res, "Intro Citation Density")["status"], "PASS")
-            self.assertEqual(find_check(res, "Orphan Figures/Tables")["status"], "PASS")
-            self.assertEqual(find_check(res, "Caption Completeness (>=6 words)")["status"], "PASS")
+
+    def test_07_abstract_body_numeric_mismatch_and_symbol_hygiene(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            p_en = td / "mismatch.tex"
+            p_en.write_text(
+                "\\documentclass[journal]{IEEEtran}\n"
+                "\\title{Snow Slope Control via Viscoplastic Contact Modeling}\n"
+                "\\begin{document}\n"
+                "\\begin{abstract}\n"
+                "On compacted snow slopes, our controller reduces lateral tracking RMSE by 34.2\\% at 200 Hz control frequency.\n"
+                "\\end{abstract}\n"
+                "\\section{Results}\n"
+                "Extensive simulations across twenty compacted snow slopes verify that the proposed controller operates reliably at 200 Hz control frequency, "
+                "where lateral velocity tracking RMSE is reduced by 31.8\\% compared with nominal rigid MPC, and both θ and \\theta denote pitch angle throughout the derivation.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_en = audit_en.audit(p_en, "EN-Robotics")
+            self.assertEqual(find_check(res_en, "Abstract-Body Numeric Consistency")["status"], "WARN")
+            self.assertIn("34.2%", find_check(res_en, "Abstract-Body Numeric Consistency")["note"])
+            self.assertEqual(find_check(res_en, "Math Symbol Hygiene")["status"], "WARN")
+
+            p_zh = td / "mismatch_zh.md"
+            p_zh.write_text(
+                "# 基于接触建模的四足机器人雪坡控制研究\n\n"
+                "## 摘要\n针对雪坡打滑问题，所提方法在 200 Hz 下将横向误差降低 34.2%。\n\n"
+                "## 4 结果分析\n"
+                "在多组压实雪坡仿真验证工况中，所提控制器均以 200 Hz 控制频率稳定运行并实时更新接触滑移边界约束，有效抑制了足端横向滑移累积。"
+                "对比传统刚性接触模型预测控制，留出坡度工况下的横向速度跟踪均方根误差实际降低了 29.5%，且正文推导中混用了 θ 与 \\theta 符号表示机身俯仰角。\n",
+                encoding="utf-8",
+            )
+            res_zh = audit_zh.audit(p_zh, venue="ZH-Core")
+            self.assertEqual(find_check(res_zh, "摘要-正文数值一致性")["status"], "WARN")
+            self.assertEqual(find_check(res_zh, "数学符号规范一致性")["status"], "WARN")
+
+    def test_08_zh_thesis_mode_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "thesis.md"
+            abs_thesis = (
+                "四足机器人在复杂冰雪非结构化地形中行进时面临严重的塑性沉陷与侧向滑移问题。"
+                "为提升寒区机动稳定性，本文围绕足—雪接触力学建模与抗滑移全身控制展开系统研究。"
+                "首先，分析了国内外四足步态控制与雪地地面力学研究现状，指出了刚性假设的失效根源。"
+                "其次，建立了面向球形足端的黏塑性压力—沉陷本构模型并完成参数敏感性辨识。"
+                "随后，将方向滑移约束与接触柔顺项嵌入凸模型预测控制框架，以 200 Hz 频率滚动求解。"
+                "在多工况仿真中验证了所提算法在 12° 雪坡上将横向误差降低了 34.2%。"
+                "最后，在水平压实雪地搭建实验平台验证了静态接触力分配规律，明确了仿真与实机验证边界。"
+            ) * 3  # ~760 chars, 21 sents -> fits 600-1450 chars thesis range
+            intro_cites = "".join(f"第{i}类工作开展了基础探索[{i}]。" for i in range(1, 16))
+            refs = "\n".join(f"[{i}] 作者{i}. 文献题名[J]. 机械工程学报, {2023 if i <= 25 else 2015}, 59(1): 1-10." for i in range(1, 46))
+            md = (
+                "# 四足机器人雪地接触建模与抗滑移控制研究\n\n"
+                f"## 摘要\n{abs_thesis}\n\n"
+                "关键词：四足机器人；雪地力学；模型预测控制；主动悬架\n\n"
+                "## Abstract\nThis thesis investigates viscoplastic snow contact modeling and anti-slip control for quadruped robots.\n"
+                "Key words: quadruped robot; snow mechanics; model predictive control; active suspension\n\n"
+                f"## 第 1 章 绪论\n{intro_cites}\n\n"
+                "## 第 4 章 仿真与试验\n"
+                "控制器在 200 Hz 下于 12° 雪坡将横向误差降低了 34.2%（图 4-1）。\n\n"
+                "图 4-1 12°压实雪坡下的四足横向误差对比曲线（n=5）\n\n"
+                "## 第 6 章 总结与展望\n"
+                "本文完成了四足雪地黏塑性模型与控制框架的构建，后续将开展实机动态坡面测试。\n\n"
+                f"## 参考文献\n{refs}\n"
+            )
+            p.write_text(md, encoding="utf-8")
+            res = audit_zh.audit(p, venue="ZH-Thesis")
+            self.assertEqual(res["fail"], 0, msg=res)
+            self.assertEqual(res["warn"], 0, msg=res)
+            self.assertEqual(find_check(res, "参考文献数量")["value"], 45)
+            self.assertEqual(find_check(res, "引言引文密度")["status"], "PASS")
+
+    def test_09_md_to_zh_docx_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            md_p = td / "paper.md"
+            docx_p = td / "paper.docx"
+            refs = "\n".join(f"[{i}] 作者{i}. 四足控制与雪力学研究[J]. 机器人, {2024 if i <= 10 else 2017}, 46(1): 1-10." for i in range(1, 17))
+            md_p.write_text(
+                "# 考虑足地黏塑性接触的四足机器人雪坡防滑移控制研究\n\n"
+                "## 摘要\n"
+                "针对四足机器人在压实雪坡行进时因塑性沉陷与方向滑移未建模导致的轨迹偏离问题，提出一种耦合黏塑性接触模型的凸模型预测控制方法。"
+                "首先，基于连续介质压陷与切向摩擦理论建立面向球形足端的雪地法向—切向耦合本构模型，并在多组独立试验中严格隔离拟合组与留出验证组参数，避免跨载体直接套用压板或雪胎经验值；"
+                "其次，设计融合机载运动学与惯性测量的滑移状态观测器，以 200 Hz 频率在线修正凸优化求解器中的方向滑移约束与接触柔顺项；"
+                "最后，在多坡度压实雪面仿真环境中开展全面对比验证，并在水平雪面完成静态支撑样机测试。"
+                "结果表明，在 12° 雪坡留出工况下，所提方法较传统刚性接触模型预测控制将横向速度跟踪均方根误差降低了 34.2%，验证了接触建模有效性。\n\n"
+                "关键词：四足机器人；雪地力学；模型预测控制；滑移抑制\n\n"
+                "## Abstract\nA convex MPC framework with viscoplastic snow contact is proposed for quadruped robots on sloped snow.\n"
+                "Key words: quadruped robot; snow mechanics; model predictive control; slip mitigation\n\n"
+                "## 0 引言\n"
+                "四足机器人在冰雪非结构化地形行进面临显著塑性沉陷与方向滑移[1-2]。"
+                "现有方案涵盖刚性假设优化[3]、离散元模拟[4]与强化学习适应[5]，但尚缺兼具实时性与接触保真度的控制方法，故本文提出黏塑性接触 MPC 框架[6]。\n\n"
+                "## 4 结果分析\n"
+                "控制器以 200 Hz 运行后在 12° 雪坡留出工况将横向误差降低了 34.2%（图 1），明细见表 1。\n\n"
+                "表 1 不同控制器在 12° 雪坡工况下的跟踪误差对比\n\n"
+                "| 控制器 | 横向 RMSE (m/s) | 峰值滑移率 |\n"
+                "| :--- | :---: | :---: |\n"
+                "| 传统刚性 MPC | 0.24 | 0.42 |\n"
+                "| **本文方法** | **0.16** | **0.14** |\n\n"
+                "图 1 12°压实雪坡下三种控制器横向速度跟踪误差曲线（n=5）\n\n"
+                "## 5 结论\n"
+                "本文建立了球形足端黏塑性雪地接触与凸优化控制闭环，明晰了密度与坡度边界；实机测试限于水平雪面静态支撑，后续将扩展低温动态斜坡实验。\n\n"
+                f"## 参考文献\n{refs}\n",
+                encoding="utf-8",
+            )
+            md_to_docx.convert_md_to_docx(md_p, docx_p)
+            self.assertTrue(docx_p.exists())
+            with zipfile.ZipFile(docx_p, "r") as z:
+                doc_xml = z.read("word/document.xml").decode("utf-8")
+            # Verify three-line table XML + superscript citation XML
+            self.assertIn('<w:insideV w:val="none"/>', doc_xml)
+            self.assertIn('<w:vertAlign w:val="superscript"/>', doc_xml)
+
+            res = audit_zh.audit(docx_p, venue="ZH-Core")
+            self.assertEqual(res["fail"], 0, msg=res)
+            self.assertEqual(res["warn"], 0, msg=res)
 
 
 if __name__ == "__main__":

@@ -189,7 +189,7 @@ def extract_abstract(raw: str, ext: str) -> str:
             content, _ = extract_balanced_braces(raw, m2.end() - 1)
             return strip_latex_noise(content)
     m = re.search(
-        r"(?:^|\n)#*\s*Abstract\s*[:.\-—]?\s*\n?(.*?)(?=\n\s*(?:#+ |\*\*)?(?:Keywords|Index Terms|1\.|I\.|Introduction))",
+        r"(?:^|\n)#*\s*Abstract\s*[:.\-—]?\s*\n?(.*?)(?=\n\s*(?:#+\s+|\*\*)?(?:Keywords|Index Terms|1\.|I\.|Introduction)|\n\s*#+\s+)",
         raw,
         re.S | re.I,
     )
@@ -349,6 +349,54 @@ def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[s
     return orphans, terse
 
 
+def check_abstract_body_numeric_consistency(abs_txt: str, raw: str, ext: str) -> list[str]:
+    """Verify quantitative metrics (percentages, decimals, Hz/ms/deg values) in Abstract appear in Body."""
+    if not abs_txt:
+        return []
+    # Build body outside Abstract
+    if ext == ".tex":
+        body = re.sub(r"\\begin\{abstract\}.*?\\end\{abstract\}", " ", raw, flags=re.S)
+        body_clean = strip_latex_noise(body)
+    else:
+        m = re.search(r"(?:^|\n)#*\s*Abstract.*?(?=\n\s*(?:#+\s+|\*\*)?(?:1\.|I\.|Introduction|Keywords)|\n\s*#+\s+)", raw, re.S | re.I)
+        body_clean = raw.replace(m.group(0), " ") if m else raw
+    if len(body_clean.split()) < 40:
+        return []
+
+    body_norm = re.sub(r"\s+", "", body_clean.lower())
+    # Extract concrete metric numbers: percentages (e.g., 34.2%), decimals (e.g., 0.14), or multi-digit/unit metrics (200 Hz, 15 deg)
+    nums = set()
+    for m in re.finditer(r"(\d+\.\d+%?|\d+%|(?:\d{2,}|\d+\.\d+)\s*(?:Hz|ms|kPa|MPa|deg|mm|cm|m/s|km/h))", abs_txt, re.I):
+        tok = re.sub(r"\s+", "", m.group(1).lower())
+        nums.add(tok)
+
+    missing = []
+    for tok in sorted(nums):
+        num_core = re.sub(r"[a-z%/]+$", "", tok)
+        if tok not in body_norm and num_core not in body_norm:
+            missing.append(tok)
+    return missing
+
+
+def check_symbol_hygiene(raw: str, ext: str) -> list[str]:
+    """Detect mixed Unicode Greek vs LaTeX commands in .tex or malformed math tokens."""
+    issues = []
+    greek_pairs = [
+        ("α", r"\\alpha\b"), ("β", r"\\beta\b"), ("γ", r"\\gamma\b"),
+        ("θ", r"\\theta\b"), ("λ", r"\\lambda\b"), ("μ", r"\\mu\b"),
+        ("ρ", r"\\rho\b"), ("σ", r"\\sigma\b"), ("τ", r"\\tau\b"),
+        ("φ", r"\\phi\b"), ("ω", r"\\omega\b"),
+    ]
+    for uni, tex_pat in greek_pairs:
+        if uni in raw and re.search(tex_pat, raw):
+            issues.append(f"mixed {uni} and {tex_pat[:-2]}")
+    if ext == ".tex":
+        # Detect obvious raw markdown **bold** left inside .tex prose
+        if re.search(r"\*\*[A-Za-z0-9 ]{3,30}\*\*", raw):
+            issues.append("raw markdown **bold** inside .tex")
+    return issues
+
+
 def word_jaccard(a: str, b: str) -> float:
     ta = set(re.findall(r"[a-zA-Z]{4,}", a.lower()))
     tb = set(re.findall(r"[a-zA-Z]{4,}", b.lower()))
@@ -393,6 +441,12 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     if abs_txt and conc_txt:
         overlap = word_jaccard(abs_txt, conc_txt)
         add("Abstract-Conclusion Overlap", "WARN" if overlap > 0.55 else "PASS", overlap, "<=0.55", "Conclusion should synthesize verified rules rather than paraphrase Abstract")
+
+    missing_nums = check_abstract_body_numeric_consistency(abs_txt, raw, ext)
+    add("Abstract-Body Numeric Consistency", "WARN" if missing_nums else "PASS", len(missing_nums), "0 mismatches", ", ".join(missing_nums[:6]))
+
+    sym_issues = check_symbol_hygiene(raw, ext)
+    add("Math Symbol Hygiene", "WARN" if sym_issues else "PASS", len(sym_issues), "0", ", ".join(sym_issues[:6]))
 
     intro_txt = extract_introduction(raw, ext)
     if intro_txt and len(intro_txt.split()) > 80:

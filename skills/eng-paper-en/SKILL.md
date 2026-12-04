@@ -43,7 +43,7 @@ Do not generate an entire paper in one pass. Advance strictly gate by gate:
    ```bash
    python scripts/audit_en.py path/to/manuscript.tex --venue EN-Robotics
    ```
-2. Resolve every `FAIL` and `WARN` item (title/abstract bounds, leaked `[1]`/`Fig.` in abstract, leftover `[VERIFY]`/`TODO` placeholders, Abstract-Conclusion copy overlap, AI clichés, code identifiers, `Fig. X shows` openers).
+2. Resolve every `FAIL` and `WARN` item (title/abstract bounds, leaked `[1]`/`Fig.` in abstract, Abstract–Body numeric mismatches, mixed Unicode/LaTeX math symbols, leftover `[VERIFY]`/`TODO` placeholders, Abstract-Conclusion copy overlap, AI clichés, code identifiers, `Fig. X shows` openers).
 3. Cross-check against `references/reviewer_checklist.md` and route specialized tasks to companion skills if available:
    - Reference & BibTeX verification -> `citation-audit`
    - Publication-grade vector plots -> `paper-figure` or `academic-plotting`

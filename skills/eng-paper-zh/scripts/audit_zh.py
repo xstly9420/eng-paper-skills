@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-零依赖中文核心期刊稿件自动化质检脚本 v2（eng-paper-zh）。
-支持 .md、.docx 与 .tex 草稿，检查字数体例、孤立图表、过短图题、引言引文密度、
-英文双语摘要、占位符残留、摘要-结论雷同、AI 套话及专业术语红线。
+零依赖中文论文自动化质检脚本 v4（eng-paper-zh）。
+支持双赛道（--venue ZH-Core | ZH-Thesis）与 .md/.docx/.tex 草稿：
+检查字数体例、孤立图表、过短图题、引言引文密度、英文双语摘要、
+摘要-正文量化数值一致性、数学符号混用、占位符残留、摘要-结论雷同、AI 套话及专业术语红线。
 """
 import argparse
 import json
@@ -12,13 +13,25 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-BASELINES = {
-    "title_range": (16, 28),
-    "abs_range": (250, 420),
-    "abs_sents": (3, 7),
-    "kw_range": (4, 6),
-    "ref_range": (12, 28),
-    "recency_min": 0.35,
+VENUE_BASELINES = {
+    "ZH-Core": {
+        "title_range": (16, 28),
+        "abs_range": (250, 420),
+        "abs_sents": (3, 7),
+        "kw_range": (4, 6),
+        "ref_range": (12, 28),
+        "recency_min": 0.35,
+        "intro_cite_min": 4,
+    },
+    "ZH-Thesis": {
+        "title_range": (14, 32),
+        "abs_range": (600, 1450),
+        "abs_sents": (9, 22),
+        "kw_range": (4, 6),
+        "ref_range": (40, 260),
+        "recency_min": 0.30,
+        "intro_cite_min": 12,
+    },
 }
 
 AI_CLICHES_ZH = [
@@ -90,7 +103,7 @@ def extract_title(raw: str) -> str:
 
 def extract_abstract(raw: str) -> str:
     m = re.search(
-        r"(?:^|\n)#*\s*摘\s*要\s*[：:]?\s*\n?(.*?)(?=\n\s*(?:#+ |\*\*)?(?:关键词|中图分类号|0\s*引言|1\s*引言|Abstract|English))",
+        r"(?:^|\n)#*\s*摘\s*要\s*[：:]?\s*\n?(.*?)(?=\n\s*(?:#+\s+|\*\*)?(?:关键词|中图分类号|0\s*引言|1\s*引言|第\s*1\s*章|Abstract|English)|\n\s*#+\s+)",
         raw,
         re.S,
     )
@@ -99,7 +112,7 @@ def extract_abstract(raw: str) -> str:
 
 def extract_introduction(raw: str) -> str:
     m = re.search(
-        r"(?:^|\n)#*\s*(?:0|1)\s+(?:引言|前言)\s*\n(.*?)(?=\n(?:#+\s+|\d+\s+[\u4e00-\u9fffA-Za-z])|$)",
+        r"(?:^|\n)#*\s*(?:(?:0|1)\s+(?:引言|前言)|第\s*1\s*章\s*绪论)\s*\n(.*?)(?=\n(?:#+\s+|(?:\d+|第\s*2\s*章)\s+[\u4e00-\u9fffA-Za-z])|$)",
         raw,
         re.S,
     )
@@ -108,7 +121,7 @@ def extract_introduction(raw: str) -> str:
 
 def extract_conclusion(raw: str) -> str:
     m = re.search(
-        r"(?:^|\n)#*\s*(?:\d+\s+)?结\s*论\s*[：:]?\s*\n(.*?)(?=\n#*\s*(?:参考文献|致谢)|$)",
+        r"(?:^|\n)#*\s*(?:(?:\d+\s+)?结\s*论|第\s*[567]\s*章\s*(?:总结与展望|结论))\s*[：:]?\s*\n(.*?)(?=\n#*\s*(?:参考文献|致谢)|$)",
         raw,
         re.S,
     )
@@ -141,26 +154,65 @@ def check_zh_figures_tables(raw: str) -> tuple[list[str], list[str]]:
     terse = []
     declared_figs = set()
     caption_lines = set()
-    for m in re.finditer(r"(?:^|\n)(\s*图\s*(\d{1,2})\s+([^\n]+))", raw):
+    for m in re.finditer(r"(?:^|\n)(\s*图\s*(\d+(?:[\.\-]\d+)?)\s+([^\n]+))", raw):
         full_ln = m.group(1)
-        num = int(m.group(2))
+        fid = m.group(2)
         cap = re.sub(r"\s+", "", m.group(3))
-        # Avoid matching prose lines like "图 2 展示了..." as captions
         if re.match(r"^(展示|显示|给出|描述|表明|中|为|是)", cap):
             continue
-        declared_figs.add(num)
+        declared_figs.add(fid)
         caption_lines.add(full_ln)
         if len(cap) < 8:
-            terse.append(f"图{num}: {m.group(3).strip()[:30]}")
+            terse.append(f"图{fid}: {m.group(3).strip()[:30]}")
     if declared_figs:
         body_lines = [ln for ln in raw.splitlines() if ln not in caption_lines]
         body_no_caps = "\n".join(body_lines)
-        cited_figs = {int(x) for x in re.findall(r"图\s*(\d{1,2})", body_no_caps)}
+        cited_figs = set(re.findall(r"图\s*(\d+(?:[\.\-]\d+)?)", body_no_caps))
         for fn in sorted(declared_figs - cited_figs):
             orphans.append(f"图{fn}未在正文引用")
         for fn in sorted(cited_figs - declared_figs):
             orphans.append(f"正文引用图{fn}但缺图题")
     return orphans, terse
+
+
+def check_abstract_body_numeric_consistency(abs_txt: str, raw: str) -> list[str]:
+    if not abs_txt:
+        return []
+    m = re.search(
+        r"(?:^|\n)#*\s*摘\s*要.*?(?=\n\s*(?:#+\s+|\*\*)?(?:关键词|0\s*引言|1\s*引言|第\s*1\s*章|Abstract|English)|\n\s*#+\s+)",
+        raw,
+        re.S,
+    )
+    body_clean = raw.replace(m.group(0), " ") if m else raw
+    # Strip references section from body_clean check? Actually keep results/tables/conclusion
+    if len(re.sub(r"\s+", "", body_clean)) < 120:
+        return []
+
+    body_norm = re.sub(r"\s+", "", body_clean.lower())
+    nums = set()
+    for nm in re.finditer(r"(\d+\.\d+%?|\d+%|(?:\d{2,}|\d+\.\d+)\s*(?:Hz|ms|kPa|MPa|deg|mm|cm|m/s|km/h|°))", abs_txt, re.I):
+        nums.add(re.sub(r"\s+", "", nm.group(1).lower()))
+
+    missing = []
+    for tok in sorted(nums):
+        num_core = re.sub(r"[a-z%°/]+$", "", tok)
+        if tok not in body_norm and num_core not in body_norm:
+            missing.append(tok)
+    return missing
+
+
+def check_symbol_hygiene(raw: str) -> list[str]:
+    issues = []
+    greek_pairs = [
+        ("α", r"\\alpha\b"), ("β", r"\\beta\b"), ("γ", r"\\gamma\b"),
+        ("θ", r"\\theta\b"), ("λ", r"\\lambda\b"), ("μ", r"\\mu\b"),
+        ("ρ", r"\\rho\b"), ("σ", r"\\sigma\b"), ("τ", r"\\tau\b"),
+        ("φ", r"\\phi\b"), ("ω", r"\\omega\b"),
+    ]
+    for uni, tex_pat in greek_pairs:
+        if uni in raw and re.search(tex_pat, raw):
+            issues.append(f"混用 {uni} 与 {tex_pat[:-2]}")
+    return issues
 
 
 def cjk_bigram_jaccard(a: str, b: str) -> float:
@@ -173,7 +225,8 @@ def cjk_bigram_jaccard(a: str, b: str) -> float:
     return round(len(ba & bb) / len(ba | bb), 3)
 
 
-def audit(path: Path) -> dict:
+def audit(path: Path, venue: str = "ZH-Core") -> dict:
+    cfg = VENUE_BASELINES[venue]
     raw = load_text(path)
     findings = []
 
@@ -183,10 +236,10 @@ def audit(path: Path) -> dict:
     # 1. 题目
     title = extract_title(raw)
     t_len = len(re.sub(r"\s+", "", title))
-    lo, hi = BASELINES["title_range"]
+    lo, hi = cfg["title_range"]
     add("题目字数", "PASS" if lo <= t_len <= hi else "WARN", t_len, f"{lo}-{hi} 字", title[:60])
     if ":" in title or "：" in title:
-        add("题目冒号规范", "WARN", "含冒号", "无冒号", "中文核心期刊极少使用冒号副标题")
+        add("题目冒号规范", "WARN", "含冒号", "无冒号", "中文期刊与学位论文极少使用冒号副标题")
 
     # 2. 摘要
     abs_txt = extract_abstract(raw)
@@ -194,11 +247,11 @@ def audit(path: Path) -> dict:
         add("摘要完整性", "FAIL", 0, "必填", "未检测到“摘要”段落")
     else:
         a_len = len(re.sub(r"\s+", "", abs_txt))
-        alo, ahi = BASELINES["abs_range"]
+        alo, ahi = cfg["abs_range"]
         add("摘要字数", "PASS" if alo <= a_len <= ahi else "WARN", a_len, f"{alo}-{ahi} 字")
 
         sents = len([s for s in re.split(r"[。！？]", abs_txt) if len(s.strip()) > 3])
-        slo, shi = BASELINES["abs_sents"]
+        slo, shi = cfg["abs_sents"]
         add("摘要句数", "PASS" if slo <= sents <= shi else "WARN", sents, f"{slo}-{shi} 句")
 
         has_num = bool(re.search(r"\d+(\.\d+)?\s*(%|ms|Hz|mm|cm|m/s|°|N|kPa|MPa|RMSE|倍|量级)", abs_txt))
@@ -207,13 +260,16 @@ def audit(path: Path) -> dict:
         has_leak = bool(re.search(r"(\[\d+\]|［\d+］|图\s*\d+|表\s*\d+|Fig\.?\s*\d+)", abs_txt))
         add("摘要禁止文献/图表号", "FAIL" if has_leak else "PASS", has_leak, "False", "摘要禁止出现 [1] 或图/表编号")
 
-    # 3. 摘要与结论雷同度
+    # 3. 摘要与正文数值一致性 & 结论雷同度
+    missing_nums = check_abstract_body_numeric_consistency(abs_txt, raw)
+    add("摘要-正文数值一致性", "WARN" if missing_nums else "PASS", len(missing_nums), "0 处不一致", "、".join(missing_nums[:6]))
+
     conc_txt = extract_conclusion(raw)
     if abs_txt and conc_txt:
         ov = cjk_bigram_jaccard(abs_txt, conc_txt)
         add("摘要-结论雷同度", "WARN" if ov > 0.55 else "PASS", ov, "<=0.55", "结论应提炼已验证机理与核心指标，避免复写摘要")
 
-    # 4. 引言引文密度（展开 [1-3] 并按独立文献编号去重）
+    # 4. 引言引文密度
     intro_txt = extract_introduction(raw)
     if intro_txt and len(re.sub(r"\s+", "", intro_txt)) > 150:
         unique_cites = set()
@@ -227,29 +283,33 @@ def audit(path: Path) -> dict:
                 elif part.strip().isdigit():
                     unique_cites.add(int(part.strip()))
         intro_cites = len(unique_cites)
-        add("引言引文密度", "PASS" if intro_cites >= 4 else "WARN", intro_cites, ">=4 篇独立引用", "中文核心期刊引言一般占全文约 38% 的参考文献引用")
+        cmin = cfg["intro_cite_min"]
+        add("引言引文密度", "PASS" if intro_cites >= cmin else "WARN", intro_cites, f">={cmin} 篇独立引用", "引言/绪论应承载充分文献综述")
 
     # 5. 关键词
     kws = extract_keywords(raw)
-    klo, khi = BASELINES["kw_range"]
+    klo, khi = cfg["kw_range"]
     k_status = "PASS" if klo <= len(kws) <= khi else ("FAIL" if not kws else "WARN")
     add("关键词数量", k_status, len(kws), f"{klo}-{khi} 个", "；".join(kws[:6]))
 
     # 6. 参考文献 & 双语英文摘要
     ref_cnt, rec_ratio = extract_references(raw)
-    rlo, rhi = BASELINES["ref_range"]
+    rlo, rhi = cfg["ref_range"]
     if ref_cnt == 0:
         add("参考文献数量", "FAIL", 0, f"{rlo}-{rhi} 篇", "未检测到参考文献列表（GB/T 7714）")
     else:
         add("参考文献数量", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi} 篇")
-        add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= BASELINES["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(BASELINES['recency_min']*100)}%")
+        add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
         has_en_abs = bool(re.search(r"\bAbstract\b.*?\bKey\s*words\b", raw, re.S | re.I))
-        add("英文双语摘要完整性", "PASS" if has_en_abs else "WARN", has_en_abs, "True", "80% 中文核心期刊要求随附英文 Abstract 与 Key words")
+        add("英文双语摘要完整性", "PASS" if has_en_abs else "WARN", has_en_abs, "True", "中文核心与学位论文须配英文 Abstract 与 Key words")
 
-    # 7. 孤立图表与图题信息量
+    # 7. 孤立图表、图题与数学符号规范
     orphans, terse_caps = check_zh_figures_tables(raw)
     add("孤立图表交叉引用", "WARN" if orphans else "PASS", len(orphans), "0", "；".join(orphans[:6]))
     add("图题信息量(>=8字)", "WARN" if terse_caps else "PASS", len(terse_caps), "0 个过短图题", "；".join(terse_caps[:4]))
+
+    sym_issues = check_symbol_hygiene(raw)
+    add("数学符号规范一致性", "WARN" if sym_issues else "PASS", len(sym_issues), "0", "；".join(sym_issues[:6]))
 
     # 8. 占位符残留
     ph_hits = [m.group(0) for pat in PLACEHOLDER_PATTERNS for m in re.finditer(pat, raw)]
@@ -272,12 +332,12 @@ def audit(path: Path) -> dict:
     add("物理术语误用(饱和度)", "WARN" if sat_hits else "PASS", len(sat_hits), "0", "干雪压实程度请用“相对密度/体积压实率/孔隙率”，勿用“饱和度”")
 
     # 12. “图X展示了”反模式
-    fig_openers = len(re.findall(r"(?:^|\n)\s*图\s*\d+\s*(?:展示|显示|给出|描述)了", raw))
+    fig_openers = len(re.findall(r"(?:^|\n)\s*图\s*\d+(?:[\.\-]\d+)?\s*(?:展示|显示|给出|描述)了", raw))
     add("结果段首句结论先行", "WARN" if fig_openers else "PASS", fig_openers, "0", "首句应先给物理结论，将（图 X）放句尾")
 
     return {
         "file": str(path),
-        "venue": "ZH-Core",
+        "venue": venue,
         "pass": sum(1 for f in findings if f["status"] == "PASS"),
         "warn": sum(1 for f in findings if f["status"] == "WARN"),
         "fail": sum(1 for f in findings if f["status"] == "FAIL"),
@@ -287,7 +347,7 @@ def audit(path: Path) -> dict:
 
 def format_md(res: dict) -> str:
     lines = [
-        "## 中文核心期刊稿件质检报告 (`ZH-Core`)",
+        f"## 中文稿件质检报告 (`{res['venue']}`)",
         f"- 文件：`{res['file']}`",
         f"- 汇总：**PASS {res['pass']}** | **WARN {res['warn']}** | **FAIL {res['fail']}**\n",
         "| 检查项 | 状态 | 实测值 | 建议区间 | 说明 |",
@@ -299,8 +359,9 @@ def format_md(res: dict) -> str:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="中文核心期刊论文自动化质检脚本")
+    ap = argparse.ArgumentParser(description="中文期刊与学位论文自动化质检脚本")
     ap.add_argument("file", help="待检稿件路径（.md / .docx / .tex）")
+    ap.add_argument("--venue", choices=["ZH-Core", "ZH-Thesis"], default="ZH-Core")
     ap.add_argument("--json", action="store_true", help="输出 JSON 格式")
     args = ap.parse_args()
 
@@ -309,7 +370,7 @@ def main():
         print(f"未找到文件: {p}", file=sys.stderr)
         sys.exit(2)
 
-    res = audit(p)
+    res = audit(p, venue=args.venue)
     print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else format_md(res))
     sys.exit(1 if res["fail"] > 0 else 0)
 

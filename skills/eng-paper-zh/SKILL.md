@@ -1,6 +1,6 @@
 ---
 name: eng-paper-zh
-description: 面向四足机器人、轮腿主动悬架、控制与多体动力学建模、雪地/可变形地面力学方向的中文核心期刊与一级学报论文写作技能（《机械工程学报》《机器人》《农业机械学报》《中国机械工程》等）。覆盖 Word/Markdown 排版与 GB/T 7714-2015 文献规范，提供四阶段门禁起草、去 AI 腔润色及本地质检脚本。
+description: 面向四足机器人、轮腿主动悬架、控制与多体动力学建模、雪地/可变形地面力学方向的中文核心期刊与一级学报（`ZH-Core`）及工学硕博学位论文（`ZH-Thesis`）写作技能。覆盖 Word 一键排版导出（三线表与上角标引用）与 GB/T 7714-2015 文献规范，提供四阶段门禁起草、去 AI 腔润色及本地质检脚本。
 ---
 
 # Eng-Paper-Zh（中文工科核心期刊论文写作技能）
@@ -9,14 +9,11 @@ description: 面向四足机器人、轮腿主动悬架、控制与多体动力�
 
 ---
 
-## 一、中文核心期刊体例特征速览
+## 一、中文双赛道路由（`ZH-Core` vs `ZH-Thesis`）
 
-撰写或改写任何中文核心稿件前，严格锚定以下排版与结构基线（详见 `references/venue_profiles.md`）：
-- **题目**：20–26 字（中位数 23 字），**0% 使用冒号副标题**，采用“基于/面向……的……研究”或“对象+方法/特性+研究”。
-- **摘要**：280–382 字（中位数 317 字），**3–5 个紧凑长复句**（避免碎短句流水账），须含核心方法机制与具体量化提升数值；中英文摘要语义严格对应。
-- **关键词**：100% 强制 **4–5 个**，按“平台/对象 → 核心方法 → 关键物理机制 → 研究目标”配比；**80% 附带英文双语摘要**。
-- **正文章节**：文献综述 **100% 融入“0/1 引言”**（引言引文占全文约 37.5%，不单设“相关工作”）；**不单设独立“讨论”章**；图多表精（中位数 13 图 / 1 表，表上题图下题，图题约 12 字）。
-- **参考文献**：**GB/T 7714-2015** 顺序编码 `[1]`，常规 15–28 篇（中位 17 篇），近 5 年文献占比 **35%–55%**，注意双语要求期刊须补全中文文献对应英文译文。
+动笔前先选定赛道并切换对应质检参数（详见 `references/venue_profiles.md`）：
+- **`ZH-Core`（核心期刊/一级学报，n=13）**：20–26 字无冒号题、317 字 4–5 长复句摘要、4–5 关键词、综述融入“0/1 引言”、无独立讨论节、13 图 / 1 表、GB/T 7714 15–28 篇文献、80% 附英文摘要。
+- **`ZH-Thesis`（工学硕博学位论文，n=6）**：14–23 字无冒号题、850 字（710–1331 字）分章摘要、6 章结构（第 1 章绪论单设文献综述）、按章编号（`图 2-1` / `表 3-2`，中位 77 图 / 13.5 表）、60+ 篇文献（硕士 42–70+ 篇）。
 
 ---
 
@@ -37,13 +34,17 @@ description: 面向四足机器人、轮腿主动悬架、控制与多体动力�
 - 按需加载 `references/section_formulas.md` 与 `references/style_and_anti_ai.md`。
 - 工程推导顺序固定：**物理含义 → 输入—处理—输出信号链 → 坐标系与物理假设 → 动力学/控制方程与单位**。
 
-### Gate 4：本地质检与跨技能联动
-1. 运行中文专用零依赖质检脚本（自动核查字数、冒号、摘要泄密、占位符、雷同度及红线词）：
+### Gate 4：本地质检、Word 一键排版与跨技能联动
+1. 运行中文专用零依赖质检脚本（支持 `--venue ZH-Core` 或 `--venue ZH-Thesis`，含摘要—正文数值一致性与符号规范核查）：
    ```bash
-   python scripts/audit_zh.py path/to/manuscript.docx
+   python scripts/audit_zh.py path/to/manuscript.docx --venue ZH-Core
    ```
-2. 逐条消除 `FAIL` 与 `WARN`（摘要泄密、`[1]`/`图 1` 误入摘要、未清理占位符、`TODO`、禁用冒号、AI 套话、代码枚举名、“图 X 展示了……”开头）。
-3. 对照 `references/reviewer_checklist.md` 自查，并按需联动调用 `citation-audit`、`paper-figure`、`peer-review`。
+2. 若草稿为 Markdown，可直接一键导出带三线表与上角标引用的规范 Word（`.docx`）：
+   ```bash
+   python scripts/md_to_zh_docx.py path/to/manuscript.md path/to/output.docx
+   ```
+3. 逐条消除 `FAIL` 与 `WARN`（摘要泄密、摘要与正文数字不一致、数学符号混用、未清理占位符、禁用冒号、AI 套话、代码枚举名）。
+4. 对照 `references/reviewer_checklist.md` 自查，并按需联动调用 `citation-audit`、`paper-figure`、`peer-review`。
 
 ---
 
@@ -66,7 +67,7 @@ description: 面向四足机器人、轮腿主动悬架、控制与多体动力�
 
 | 使用场景 | 对应文件（相对本技能目录） |
 | :--- | :--- |
-| 中文核心期刊量化基线与 Word/GB/T 7714 排版规范 | `references/venue_profiles.md` |
+| 中文核心与硕博学位论文双轨基线及排版规范 | `references/venue_profiles.md` |
 | 从题目到参考文献 01–11 节公式、句型库与改写范例 | `references/section_formulas.md` |
 | 插图、图题、三线表与公式符号写作规范 | `references/figures_tables_equations.md` |
 | 顶刊中文行文规范、去 AI 腔词表与术语纠偏 | `references/style_and_anti_ai.md` |
@@ -75,4 +76,5 @@ description: 面向四足机器人、轮腿主动悬架、控制与多体动力�
 | 中文核心期刊对口标杆文献清单（13 篇） | `references/benchmarks_zh.md` |
 | Gate 2 中文“论点—证据”账本模板 | `templates/claim_evidence_matrix_zh.md` |
 | 中文一级学报完整撰稿骨架（含双语摘要与文献示例） | `templates/zh_core_skeleton.md` |
-| 零依赖中文稿件质检脚本（支持 `.md`/`.docx`/`.tex`） | `scripts/audit_zh.py` |
+| 零依赖中文稿件质检脚本（支持 `ZH-Core` / `ZH-Thesis`） | `scripts/audit_zh.py` |
+| 零依赖 Markdown 转规范 Word 导出脚本（三线表+上角标） | `scripts/md_to_zh_docx.py` |

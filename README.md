@@ -28,7 +28,7 @@ eng-paper-skills/
 ├── LICENSE
 ├── .gitignore
 ├── tests/
-│   └── test_auditors.py           # Zero-dependency 6-suite test runner (.tex+\input/.bib/.md/.docx)
+│   └── test_auditors.py           # Zero-dependency 9-suite test runner (.tex+\input/.bib/.md/.docx)
 └── skills/
     ├── eng-paper-en/              # Pure English Skill (IEEE / Elsevier / Copernicus / arXiv LaTeX)
     │   ├── SKILL.md
@@ -60,7 +60,8 @@ eng-paper-skills/
         │   ├── claim_evidence_matrix_zh.md
         │   └── zh_core_skeleton.md
         └── scripts/
-            └── audit_zh.py                # 零依赖中文稿件质检脚本（.md/.docx/.tex）
+            ├── audit_zh.py                # 零依赖中文质检脚本（支持 ZH-Core 与 ZH-Thesis 双赛道）
+            └── md_to_zh_docx.py           # 零依赖 Markdown 转规范 Word 导出脚本（三线表+上角标）
 ```
 
 ---
@@ -85,10 +86,14 @@ python skills/eng-paper-en/scripts/audit_en.py main.tex --venue EN-Robotics
 # Audit snow/soil/terramechanics manuscripts
 python skills/eng-paper-en/scripts/audit_en.py main.tex --venue EN-Mechanics --bib refs.bib
 
-# Audit Chinese core journal Word/Markdown drafts
-python skills/eng-paper-zh/scripts/audit_zh.py manuscript.docx
+# Audit Chinese core journal or Master's/PhD thesis drafts
+python skills/eng-paper-zh/scripts/audit_zh.py manuscript.docx --venue ZH-Core
+python skills/eng-paper-zh/scripts/audit_zh.py thesis.docx --venue ZH-Thesis
 
-# Run the full 6-case verification suite
+# Export Markdown draft to publication-ready Chinese Word (.docx with three-line tables & superscripts)
+python skills/eng-paper-zh/scripts/md_to_zh_docx.py draft.md manuscript.docx
+
+# Run the full 9-case verification suite
 python tests/test_auditors.py
 ```
 
