@@ -1,0 +1,212 @@
+# -*- coding: utf-8 -*-
+"""
+零依赖中文核心期刊稿件自动化质检脚本（eng-paper-zh）。
+支持 .md、.docx 与 .tex 草稿，依据中文核心期刊实证基线核查字数、格式与红线词汇。
+"""
+import argparse
+import json
+import re
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+BASELINES = {
+    "title_range": (16, 28),
+    "abs_range": (250, 420),
+    "abs_sents": (3, 7),
+    "kw_range": (4, 6),
+    "ref_range": (12, 28),
+    "recency_min": 0.35,
+}
+
+AI_CLICHES_ZH = [
+    r"随着科技的飞速发展",
+    r"取得了长足进步",
+    r"众所周知",
+    r"需要注意的是",
+    r"存在一定风险",
+    r"总体表现较好",
+    r"性能较为理想",
+    r"在一定程度上有所改善",
+    r"全新未见盲测",
+    r"不是.{1,25}而是",
+]
+
+CODE_LEAK_PATTERNS = [
+    r"\bbottom_hit\b",
+    r"\bslip_flag\b",
+    r"\bmax_excess\b",
+    r"\bmax excess\b",
+    r"\bsim_v\d+\b",
+    r"\bdata_raw\b",
+    r"\bdiff\b",
+]
+
+
+def read_docx(path: Path) -> str:
+    with zipfile.ZipFile(path, "r") as z:
+        xml_bytes = z.read("word/document.xml")
+    root = ET.fromstring(xml_bytes)
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    paras = []
+    for p in root.findall(".//w:p", ns):
+        texts = [t.text for t in p.findall(".//w:t", ns) if t.text]
+        if texts:
+            paras.append("".join(texts))
+    return "\n".join(paras)
+
+
+def load_text(path: Path) -> str:
+    if path.suffix.lower() == ".docx":
+        return read_docx(path)
+    return path.read_text(encoding="utf-8", errors="ignore")
+
+
+def extract_title(raw: str) -> str:
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if s.startswith("#"):
+            return re.sub(r"^#+\s*", "", s).strip()
+        if not s.startswith("\\") and len(s) >= 6:
+            return s
+    return ""
+
+
+def extract_abstract(raw: str) -> str:
+    m = re.search(
+        r"(?:^|\n)#*\s*摘\s*要\s*[：:]?\s*\n?(.*?)(?=\n\s*(?:#+ |\*\*)?(?:关键词|中图分类号|0\s*引言|1\s*引言|Abstract))",
+        raw,
+        re.S,
+    )
+    return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+
+def extract_keywords(raw: str) -> list:
+    m = re.search(
+        r"关键词\s*[：:]?\s*(.*?)(?=\n\s*(?:#+ |中图分类号|0\s*引言|1\s*引言|Abstract|\n))",
+        raw,
+        re.S,
+    )
+    if not m:
+        return []
+    kw_raw = re.sub(r"\s+", " ", m.group(1)).strip()
+    return [k.strip(" .;，；·") for k in re.split(r"[;；,，、]", kw_raw) if len(k.strip(" .;，；·")) >= 1]
+
+
+def extract_references(raw: str) -> tuple[int, float]:
+    m = re.search(r"(?:^|\n)#*\s*参\s*考\s*文\s*献\s*[：:]?\s*\n(.*)", raw, re.S)
+    if not m:
+        return 0, 0.0
+    rtxt = m.group(1)
+    bnums = re.findall(r"(?:^|\n)\s*[\[\［]\s*(\d{1,3})\s*[\]\］]", rtxt)
+    cnt = max(int(x) for x in bnums) if bnums else len([ln for ln in rtxt.splitlines() if len(ln.strip()) >= 15])
+    years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
+    rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
+    return cnt, round(rec, 3)
+
+
+def audit(path: Path) -> dict:
+    raw = load_text(path)
+    findings = []
+
+    def add(item: str, status: str, val, target, note: str = ""):
+        findings.append({"item": item, "status": status, "value": val, "target": target, "note": note})
+
+    # 1. 题目
+    title = extract_title(raw)
+    t_len = len(re.sub(r"\s+", "", title))
+    lo, hi = BASELINES["title_range"]
+    add("题目字数", "PASS" if lo <= t_len <= hi else "WARN", t_len, f"{lo}-{hi} 字", title[:60])
+    if ":" in title or "：" in title:
+        add("题目冒号规范", "WARN", "含冒号", "无冒号", "中文核心期刊极少使用冒号副标题（统计占比 0%）")
+
+    # 2. 摘要
+    abs_txt = extract_abstract(raw)
+    if not abs_txt:
+        add("摘要完整性", "FAIL", 0, "必填", "未检测到“摘要”段落")
+    else:
+        a_len = len(re.sub(r"\s+", "", abs_txt))
+        alo, ahi = BASELINES["abs_range"]
+        add("摘要字数", "PASS" if alo <= a_len <= ahi else "WARN", a_len, f"{alo}-{ahi} 字")
+
+        sents = len([s for s in re.split(r"[。！？]", abs_txt) if len(s.strip()) > 3])
+        slo, shi = BASELINES["abs_sents"]
+        add("摘要句数", "PASS" if slo <= sents <= shi else "WARN", sents, f"{slo}-{shi} 句")
+
+        has_num = bool(re.search(r"\d+(\.\d+)?\s*(%|ms|Hz|mm|cm|m/s|°|N|kPa|MPa|RMSE|倍|量级)", abs_txt))
+        add("摘要量化指标", "PASS" if has_num else "WARN", has_num, "True", "建议写入至少 1 个具体量化数值")
+
+        has_leak = bool(re.search(r"(\[\d+\]|［\d+］|图\s*\d+|表\s*\d+|Fig\.?\s*\d+)", abs_txt))
+        add("摘要禁止文献/图表号", "FAIL" if has_leak else "PASS", has_leak, "False", "摘要禁止出现 [1] 或图/表编号")
+
+    # 3. 关键词
+    kws = extract_keywords(raw)
+    klo, khi = BASELINES["kw_range"]
+    k_status = "PASS" if klo <= len(kws) <= khi else ("FAIL" if not kws else "WARN")
+    add("关键词数量", k_status, len(kws), f"{klo}-{khi} 个", "；".join(kws[:6]))
+
+    # 4. 参考文献
+    ref_cnt, rec_ratio = extract_references(raw)
+    rlo, rhi = BASELINES["ref_range"]
+    if ref_cnt == 0:
+        add("参考文献数量", "FAIL", 0, f"{rlo}-{rhi} 篇", "未检测到参考文献列表（GB/T 7714）")
+    else:
+        add("参考文献数量", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi} 篇")
+        add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= BASELINES["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(BASELINES['recency_min']*100)}%")
+
+    # 5. AI 套话与禁用句式
+    ai_hits = [m.group(0) for pat in AI_CLICHES_ZH for m in re.finditer(pat, raw)]
+    add("AI套话与禁用句式", "FAIL" if ai_hits else "PASS", len(ai_hits), "0", "、".join(sorted(set(ai_hits))[:8]))
+
+    # 6. 代码枚举词残留
+    code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
+    add("代码枚举词残留", "FAIL" if code_hits else "PASS", len(code_hits), "0", "、".join(sorted(set(code_hits))[:8]))
+
+    # 7. “图X展示了”反模式
+    fig_openers = len(re.findall(r"(?:^|\n)\s*图\s*\d+\s*(?:展示|显示|给出|描述)了", raw))
+    add("结果段首句结论先行", "WARN" if fig_openers else "PASS", fig_openers, "0", "首句应先给物理结论，将（图 X）放句尾")
+
+    return {
+        "file": str(path),
+        "venue": "ZH-Core",
+        "pass": sum(1 for f in findings if f["status"] == "PASS"),
+        "warn": sum(1 for f in findings if f["status"] == "WARN"),
+        "fail": sum(1 for f in findings if f["status"] == "FAIL"),
+        "findings": findings,
+    }
+
+
+def format_md(res: dict) -> str:
+    lines = [
+        "## 中文核心期刊稿件质检报告 (`ZH-Core`)",
+        f"- 文件：`{res['file']}`",
+        f"- 汇总：**PASS {res['pass']}** | **WARN {res['warn']}** | **FAIL {res['fail']}**\n",
+        "| 检查项 | 状态 | 实测值 | 建议区间 | 说明 |",
+        "| :--- | :---: | :--- | :--- | :--- |",
+    ]
+    for f in res["findings"]:
+        lines.append(f"| {f['item']} | **{f['status']}** | {f['value']} | {f['target']} | {str(f['note']).replace('|','/')} |")
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="中文核心期刊论文自动化质检脚本")
+    ap.add_argument("file", help="待检稿件路径（.md / .docx / .tex）")
+    ap.add_argument("--json", action="store_true", help="输出 JSON 格式")
+    args = ap.parse_args()
+
+    p = Path(args.file)
+    if not p.exists():
+        print(f"未找到文件: {p}", file=sys.stderr)
+        sys.exit(2)
+
+    res = audit(p)
+    print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else format_md(res))
+    sys.exit(1 if res["fail"] > 0 else 0)
+
+
+if __name__ == "__main__":
+    main()

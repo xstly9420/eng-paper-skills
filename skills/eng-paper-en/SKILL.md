@@ -1,0 +1,78 @@
+---
+name: eng-paper-en
+description: Domain-tailored English academic writing, outlining, LaTeX drafting, humanizing, and pre-submission auditing skill for legged/wheeled-legged robotics, control & dynamics modeling, active suspension, and snow/deformable terramechanics (IEEE T-RO/RA-L/ICRA/IROS, Cold Regions Sci. Technol., J. Terramechanics, The Cryosphere). Use when writing, revising, structuring, or auditing English engineering manuscripts.
+---
+
+# Eng-Paper-En (English Engineering & Robotics Manuscript Skill)
+
+Stage-gated academic writing skill calibrated on **63 English domain-matched papers** (2010–2026) across quadruped locomotion, wheel-legged active suspension, and snow/deformable terramechanics.
+
+## 1. Venue Router
+
+Select one target track before drafting; length, citation format, and section architecture depend on it:
+
+| Track | Target Venues | Empirical Profile |
+| :--- | :--- | :--- |
+| **`EN-Robotics`** | IEEE T-RO / RA-L / ICRA / IROS / MDPI Machines / arXiv | 11-word title (27.7% `Acronym: Subtitle`), 178-word 8-sentence abstract, 25.5% standalone `Related Work`, 27.7% standalone `Discussion`, IEEE `[1]` citations (median 31.5 refs; note IEEE conferences/RA-L count refs in page limit) |
+| **`EN-Mechanics`** | Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere | 10-word causal noun-phrase title (87.5% no colon), 218-word 10-sentence abstract (53.8% numeric upfront), 0% standalone `Related Work`, 50.0% standalone `Discussion`, Author-Year or numbered refs (median 37 refs; classic theory recall) |
+
+Load exact bounds from `references/venue_profiles.md`.
+
+---
+
+## 2. Four-Stage Gated Workflow
+
+Do not generate an entire paper in one pass. Advance strictly gate by gate:
+
+### Gate 1: Intake & Boundary Lock
+- Confirm target venue track (`EN-Robotics` or `EN-Mechanics`), LaTeX class (`IEEEtran`, `elsarticle`, `copernicus`), and available evidence (simulation engine, testbed/hardware scope, calibrated vs. uncalibrated parameters).
+- Read `references/venue_profiles.md` and `references/domain_guardrails.md`.
+
+### Gate 2: Outline & Claim-Evidence Matrix
+- Design section structure and build an explicit Claim-Evidence table before writing prose:
+  `| Claim ID | Scientific Claim | Supporting Fig/Table/Eq | Source (Sim/Hardware/Ref) | Validation Scope (Fitted vs. Holdout) |`
+- Drop or qualify any claim lacking direct empirical or analytical support.
+
+### Gate 3: Section-by-Section Drafting (LaTeX / Markdown)
+- Load `references/section_formulas.md` for the active section and `references/style_and_anti_ai.md` for prose discipline.
+- Enforce the fixed engineering explanation sequence: **Physical meaning -> Input-Processing-Output signal chain -> Coordinate frames & assumptions -> Equations & units**.
+- Use `\usepackage{cite}` for IEEE `[1]` style or `natbib` (`\citep`/`\citet`) for Author-Year mechanics journals.
+
+### Gate 4: Automated Audit & Cross-Skill Handoff
+1. Run the local zero-dependency auditor from this skill's directory:
+   ```bash
+   python scripts/audit_en.py path/to/manuscript.tex --venue EN-Robotics
+   ```
+2. Resolve every `FAIL` and `WARN` item (title/abstract bounds, leaked `[1]`/`Fig.` in abstract, AI clichés, code variable names, `Fig. X shows` openers).
+3. Route specialized tasks to companion skills if available:
+   - Reference & BibTeX verification -> `citation-audit`
+   - Publication-grade vector plots -> `paper-figure` or `academic-plotting`
+   - Adversarial reviewer critique -> `peer-review`
+
+---
+
+## 3. Non-Negotiable Rules
+
+1. **Zero Fabrication**: Never invent citations, DOIs, sample sizes, hardware specs, statistical significance, or experimental values. Mark missing items explicitly as `[VERIFY]` or `[DATA_PENDING]`.
+2. **Physical & Calibration Guardrails** (`references/domain_guardrails.md`):
+   - Never equate bevameter plates, cone penetrometers, snow tires, or skis with spherical robot foot calibration.
+   - Distinguish residual footprint depth, instantaneous dynamic sinkage, and foot contact force.
+   - Treat uncalibrated onboard estimates (e.g., motor-current force estimates) as uncalibrated signals, not 3D ground truth.
+   - Keep parameter fitting sets strictly separate from holdout validation sets; bound hardware vs. simulation claims honestly.
+3. **Top-Journal Prose** (`references/style_and_anti_ai.md`):
+   - Open every Results paragraph with the physical finding, placing `(Fig. X)` at the end of the sentence.
+   - Never narrate tables cell-by-cell or write bug-fix developer logs.
+   - Strip code identifiers (`bottom_hit`, `diff`, `max_excess`) and AI buzzwords.
+
+---
+
+## 4. Progressive Reference Map
+
+| Task | File |
+| :--- | :--- |
+| Venue quotas, templates & citation rules | `references/venue_profiles.md` |
+| Section templates (01 Title -> 11 References) | `references/section_formulas.md` |
+| Conclusion-first prose & AI-cliché blacklist | `references/style_and_anti_ai.md` |
+| Robotics / suspension / snow physics guardrails | `references/domain_guardrails.md` |
+| 63 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
+| Automated `.tex`/`.md`/`.docx` auditor | `scripts/audit_en.py` |
