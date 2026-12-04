@@ -2,21 +2,21 @@
 
 Language-separated, empirically calibrated Agent Skills for academic paper outlining, drafting, polishing, and automated pre-submission auditing in **legged/wheeled-legged robotics, control & dynamics modeling, active suspension, and snow/deformable terramechanics**.
 
-Both skills are empirically calibrated on **72 domain-matched academic papers** (2010–2026; 63 English + 9 Chinese core journal papers) and cleanly separated by language, rhetoric, citation standard, and publishing convention.
+Both skills are empirically calibrated on **124 domain-matched academic papers** (2010–2026; 111 English + 13 Chinese core journal papers) and cleanly separated by language, rhetoric, citation standard, and publishing convention.
 
 ---
 
 ## Why Separate EN and ZH Skills?
 
-Empirical structural mining shows fundamentally different writing regimes between English venues and Chinese core journals:
+Empirical structural & micro-craft mining across 124 papers shows fundamentally different writing regimes between English venues and Chinese core journals:
 
-| Dimension | `eng-paper-en` (n=63) | `eng-paper-zh` (n=9) |
+| Dimension | `eng-paper-en` (`EN-Robotics` n=73 / `EN-Mechanics` n=38) | `eng-paper-zh` (`ZH-Core` n=13) |
 | :--- | :--- | :--- |
-| **Title Style** | 10–11 words; 23.8% use `Acronym: Subtitle` | 20–26 chars; 0% colon subtitles |
-| **Abstract Rhythm** | 175–220 words in 8–10 crisp single-function sentences | ~317 chars in 3–5 dense multi-clause sentences |
-| **Literature Review** | 25.5% standalone `Related Work` in robotics; 0% in mechanics | 100% embedded inside `0/1 引言` |
-| **Discussion** | 27.7% (`EN-Robotics`) to 50.0% (`EN-Mechanics`) standalone | 0% standalone; folded into analysis/conclusion |
-| **Visuals & Refs** | 10–12 figs, 3 tables, 31.5–37 refs (IEEE `[1]` or Author-Year) | 13 figs, 1 table, 15 refs (GB/T 7714-2015) |
+| **Title Style** | 11 words; 28.8% `Acronym: Subtitle` in robotics, 7.9% in mechanics | 23 chars; nearly 0% colon subtitles |
+| **Abstract Rhythm** | 175–213 words in 8–9 single-function sentences | ~317 chars in 5 dense multi-clause sentences (80% with bilingual EN abstract) |
+| **Literature Review** | 34.2% standalone `Related Work` in robotics; 56.1% citations sit in Intro | 100% embedded inside `0/1 引言` (37.5% citations in Intro) |
+| **Discussion** | 26.0% (`EN-Robotics`) to 39.5% (`EN-Mechanics`) standalone | 0% standalone; folded into analysis/conclusion |
+| **Visuals & Eqs** | 10–12 figs (71%–81% multi-panel), 19–24w captions, 11–28 eqs, 44.4% code/video | 13 figs (20% multi-panel), 12c captions, 1 table, GB/T 7714 (17 refs) |
 
 Mixing bilingual rules in one prompt degrades phrasing, citation formatting, and length calibration. Separating them keeps each skill lean, idiomatic, and conflict-free.
 
@@ -37,10 +37,11 @@ eng-paper-skills/
     │   ├── references/
     │   │   ├── venue_profiles.md
     │   │   ├── section_formulas.md
+    │   │   ├── figures_tables_equations.md
     │   │   ├── style_and_anti_ai.md
     │   │   ├── domain_guardrails.md
     │   │   ├── reviewer_checklist.md
-    │   │   └── benchmarks_en.md   # 63 curated EN domain benchmark papers
+    │   │   └── benchmarks_en.md   # 111 curated EN domain benchmark papers
     │   ├── templates/
     │   │   ├── claim_evidence_matrix.md
     │   │   ├── ieee_ral_skeleton.tex
@@ -52,10 +53,11 @@ eng-paper-skills/
         ├── references/
         │   ├── venue_profiles.md
         │   ├── section_formulas.md
+        │   ├── figures_tables_equations.md
         │   ├── style_and_anti_ai.md
         │   ├── domain_guardrails.md
         │   ├── reviewer_checklist.md
-        │   └── benchmarks_zh.md   # 9 篇中文核心对口标杆文献
+        │   └── benchmarks_zh.md   # 13 篇中文核心对口标杆文献
         ├── templates/
         │   ├── claim_evidence_matrix_zh.md
         │   └── zh_core_skeleton.md
@@ -114,7 +116,7 @@ python tests/test_auditors.py
 1. **Stage-Gated Drafting**: Intake & Venue Lock → Outline & Claim-Evidence Matrix → Section-by-Section Drafting → Automated Audit.
 2. **Progressive Disclosure**: Lean `SKILL.md` entrypoints (<150 lines); section templates and domain guardrails load only when needed.
 3. **Physical & Experimental Guardrails**: Enforces Input–Processing–Output signal-chain clarity, strict separation of fitted vs. holdout groups, calibration scope boundaries (e.g., bevameter/cone/ski data vs. spherical robot feet), and uncalibrated onboard sensor limits.
-4. **Zero-Dependency Local Auditing**: Pure Python 3 standard-library scripts verify title/abstract/reference bounds, catch leaked citation tags (`[1]`, `Fig. 1`) in abstracts, strip AI clichés, and flag code identifiers (`bottom_hit`, `diff`).
+4. **Zero-Dependency Local Auditing (v2)**: Pure Python 3 standard-library scripts verify title/abstract/reference bounds (including external `.bib` auto-detection and `.docx` parsing), catch leaked citation tags (`[1]`, `Fig. 1`) in abstracts, check orphan figures/terse captions, inspect Intro citation density and ZH bilingual abstracts, detect Abstract–Conclusion copy-paste overlap, strip AI clichés, and flag code identifiers (`bottom_hit`, `diff`).
 
 ---
 

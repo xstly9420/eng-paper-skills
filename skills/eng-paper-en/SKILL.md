@@ -5,7 +5,7 @@ description: Domain-tailored English academic writing, outlining, LaTeX drafting
 
 # Eng-Paper-En (English Engineering & Robotics Manuscript Skill)
 
-Stage-gated academic writing skill calibrated on **63 English domain-matched papers** (2010–2026) across quadruped locomotion, wheel-legged active suspension, and snow/deformable terramechanics.
+Stage-gated academic writing skill calibrated on **111 English domain-matched papers** (2010–2026) across quadruped locomotion, wheel-legged active suspension, and snow/deformable terramechanics.
 
 ## 1. Venue Router
 
@@ -13,8 +13,8 @@ Select one target track before drafting; length, citation format, and section ar
 
 | Track | Target Venues | Empirical Profile |
 | :--- | :--- | :--- |
-| **`EN-Robotics`** | IEEE T-RO / RA-L / ICRA / IROS / MDPI Machines / arXiv | 11-word title (27.7% `Acronym: Subtitle`), 178-word 8-sentence abstract, 25.5% standalone `Related Work`, 27.7% standalone `Discussion`, IEEE `[1]` citations (median 31.5 refs; note IEEE conferences/RA-L count refs in page limit) |
-| **`EN-Mechanics`** | Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere | 10-word causal noun-phrase title (87.5% no colon), 218-word 10-sentence abstract (53.8% numeric upfront), 0% standalone `Related Work`, 50.0% standalone `Discussion`, Author-Year or numbered refs (median 37 refs; classic theory recall) |
+| **`EN-Robotics`** | IEEE T-RO / RA-L / ICRA / IROS / MDPI Machines / arXiv | 11-word title (28.8% `Acronym: Subtitle`), 175-word 8-sentence abstract, 34.2% standalone `Related Work`, 26.0% standalone `Discussion`, 28 eqs, 80.6% multi-panel figs, IEEE `[1]` (median 31 refs; confs/RA-L count refs in page limit) |
+| **`EN-Mechanics`** | Cold Regions Sci. Technol. / J. Terramechanics / The Cryosphere | 11-word causal noun-phrase title (92.1% no colon), 213.5-word 9-sentence abstract, 13.2% standalone `Related Work`, 39.5% standalone `Discussion`, 11 eqs, 24-word captions, Author-Year or numbered refs (median 38 refs) |
 
 Load exact bounds from `references/venue_profiles.md`.
 
@@ -72,10 +72,11 @@ Do not generate an entire paper in one pass. Advance strictly gate by gate:
 | :--- | :--- |
 | Venue quotas, templates & citation rules | `references/venue_profiles.md` |
 | Section templates, phrase banks & rewrites | `references/section_formulas.md` |
+| Multi-panel figures, captions, tables & equations | `references/figures_tables_equations.md` |
 | Conclusion-first prose & AI-cliché blacklist | `references/style_and_anti_ai.md` |
 | Robotics / suspension / snow physics guardrails | `references/domain_guardrails.md` |
 | Common reviewer objections & preemptive fixes | `references/reviewer_checklist.md` |
-| 63 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
+| 111 domain-matched EN benchmark papers | `references/benchmarks_en.md` |
 | Gate 2 Claim-Evidence ledger template | `templates/claim_evidence_matrix.md` |
 | IEEE RA-L / ICRA LaTeX starter | `templates/ieee_ral_skeleton.tex` |
 | Mechanics / Terramechanics `elsarticle` starter | `templates/mechanics_elsarticle_skeleton.tex` |

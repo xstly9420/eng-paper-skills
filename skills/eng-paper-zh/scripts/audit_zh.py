@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-零依赖中文核心期刊稿件自动化质检脚本（eng-paper-zh）。
-支持 .md、.docx 与 .tex 草稿，检查字数体例、占位符残留、摘要-结论雷同、AI 套话及专业术语红线。
+零依赖中文核心期刊稿件自动化质检脚本 v2（eng-paper-zh）。
+支持 .md、.docx 与 .tex 草稿，检查字数体例、孤立图表、过短图题、引言引文密度、
+英文双语摘要、占位符残留、摘要-结论雷同、AI 套话及专业术语红线。
 """
 import argparse
 import json
@@ -96,6 +97,15 @@ def extract_abstract(raw: str) -> str:
     return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
 
 
+def extract_introduction(raw: str) -> str:
+    m = re.search(
+        r"(?:^|\n)#*\s*(?:0|1)\s+(?:引言|前言)\s*\n(.*?)(?=\n(?:#+\s+|\d+\s+[\u4e00-\u9fffA-Za-z])|$)",
+        raw,
+        re.S,
+    )
+    return m.group(1) if m else ""
+
+
 def extract_conclusion(raw: str) -> str:
     m = re.search(
         r"(?:^|\n)#*\s*(?:\d+\s+)?结\s*论\s*[：:]?\s*\n(.*?)(?=\n#*\s*(?:参考文献|致谢)|$)",
@@ -126,6 +136,33 @@ def extract_references(raw: str) -> tuple[int, float]:
     return cnt, round(rec, 3)
 
 
+def check_zh_figures_tables(raw: str) -> tuple[list[str], list[str]]:
+    orphans = []
+    terse = []
+    declared_figs = set()
+    caption_lines = set()
+    for m in re.finditer(r"(?:^|\n)(\s*图\s*(\d{1,2})\s+([^\n]+))", raw):
+        full_ln = m.group(1)
+        num = int(m.group(2))
+        cap = re.sub(r"\s+", "", m.group(3))
+        # Avoid matching prose lines like "图 2 展示了..." as captions
+        if re.match(r"^(展示|显示|给出|描述|表明|中|为|是)", cap):
+            continue
+        declared_figs.add(num)
+        caption_lines.add(full_ln)
+        if len(cap) < 8:
+            terse.append(f"图{num}: {m.group(3).strip()[:30]}")
+    if declared_figs:
+        body_lines = [ln for ln in raw.splitlines() if ln not in caption_lines]
+        body_no_caps = "\n".join(body_lines)
+        cited_figs = {int(x) for x in re.findall(r"图\s*(\d{1,2})", body_no_caps)}
+        for fn in sorted(declared_figs - cited_figs):
+            orphans.append(f"图{fn}未在正文引用")
+        for fn in sorted(cited_figs - declared_figs):
+            orphans.append(f"正文引用图{fn}但缺图题")
+    return orphans, terse
+
+
 def cjk_bigram_jaccard(a: str, b: str) -> float:
     ca = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", a)
     cb = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", b)
@@ -149,7 +186,7 @@ def audit(path: Path) -> dict:
     lo, hi = BASELINES["title_range"]
     add("题目字数", "PASS" if lo <= t_len <= hi else "WARN", t_len, f"{lo}-{hi} 字", title[:60])
     if ":" in title or "：" in title:
-        add("题目冒号规范", "WARN", "含冒号", "无冒号", "中文核心期刊极少使用冒号副标题（统计占比 0%）")
+        add("题目冒号规范", "WARN", "含冒号", "无冒号", "中文核心期刊极少使用冒号副标题")
 
     # 2. 摘要
     abs_txt = extract_abstract(raw)
@@ -176,13 +213,29 @@ def audit(path: Path) -> dict:
         ov = cjk_bigram_jaccard(abs_txt, conc_txt)
         add("摘要-结论雷同度", "WARN" if ov > 0.55 else "PASS", ov, "<=0.55", "结论应提炼已验证机理与核心指标，避免复写摘要")
 
-    # 4. 关键词
+    # 4. 引言引文密度（展开 [1-3] 并按独立文献编号去重）
+    intro_txt = extract_introduction(raw)
+    if intro_txt and len(re.sub(r"\s+", "", intro_txt)) > 150:
+        unique_cites = set()
+        for grp in re.findall(r"[\[\［]\s*([\d,\s\-–]+)\s*[\]\］]", intro_txt):
+            for part in re.split(r"[,，\s]+", grp):
+                m_rng = re.match(r"^(\d+)[\-–](\d+)$", part.strip())
+                if m_rng:
+                    a, b = int(m_rng.group(1)), int(m_rng.group(2))
+                    if a <= b <= a + 30:
+                        unique_cites.update(range(a, b + 1))
+                elif part.strip().isdigit():
+                    unique_cites.add(int(part.strip()))
+        intro_cites = len(unique_cites)
+        add("引言引文密度", "PASS" if intro_cites >= 4 else "WARN", intro_cites, ">=4 篇独立引用", "中文核心期刊引言一般占全文约 38% 的参考文献引用")
+
+    # 5. 关键词
     kws = extract_keywords(raw)
     klo, khi = BASELINES["kw_range"]
     k_status = "PASS" if klo <= len(kws) <= khi else ("FAIL" if not kws else "WARN")
     add("关键词数量", k_status, len(kws), f"{klo}-{khi} 个", "；".join(kws[:6]))
 
-    # 5. 参考文献
+    # 6. 参考文献 & 双语英文摘要
     ref_cnt, rec_ratio = extract_references(raw)
     rlo, rhi = BASELINES["ref_range"]
     if ref_cnt == 0:
@@ -190,20 +243,27 @@ def audit(path: Path) -> dict:
     else:
         add("参考文献数量", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi} 篇")
         add("近5年文献占比(2021-2026)", "PASS" if rec_ratio >= BASELINES["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(BASELINES['recency_min']*100)}%")
+        has_en_abs = bool(re.search(r"\bAbstract\b.*?\bKey\s*words\b", raw, re.S | re.I))
+        add("英文双语摘要完整性", "PASS" if has_en_abs else "WARN", has_en_abs, "True", "80% 中文核心期刊要求随附英文 Abstract 与 Key words")
 
-    # 6. 占位符残留
+    # 7. 孤立图表与图题信息量
+    orphans, terse_caps = check_zh_figures_tables(raw)
+    add("孤立图表交叉引用", "WARN" if orphans else "PASS", len(orphans), "0", "；".join(orphans[:6]))
+    add("图题信息量(>=8字)", "WARN" if terse_caps else "PASS", len(terse_caps), "0 个过短图题", "；".join(terse_caps[:4]))
+
+    # 8. 占位符残留
     ph_hits = [m.group(0) for pat in PLACEHOLDER_PATTERNS for m in re.finditer(pat, raw)]
     add("未清理占位符", "FAIL" if ph_hits else "PASS", len(ph_hits), "0", "、".join(sorted(set(ph_hits))[:6]))
 
-    # 7. AI 套话与禁用句式
+    # 9. AI 套话与禁用句式
     ai_hits = [m.group(0) for pat in AI_CLICHES_ZH for m in re.finditer(pat, raw)]
     add("AI套话与禁用句式", "FAIL" if ai_hits else "PASS", len(ai_hits), "0", "、".join(sorted(set(ai_hits))[:8]))
 
-    # 8. 代码枚举词残留
+    # 10. 代码枚举词残留
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("代码枚举词残留", "FAIL" if code_hits else "PASS", len(code_hits), "0", "、".join(sorted(set(code_hits))[:8]))
 
-    # 9. 雪力学易混术语检查（干雪压实勿用“饱和度”）
+    # 11. 雪力学易混术语检查
     sat_hits = []
     for m in re.finditer(r".{0,15}雪.{0,12}饱和度.{0,15}", raw):
         ctx = m.group(0)
@@ -211,7 +271,7 @@ def audit(path: Path) -> dict:
             sat_hits.append(ctx.strip())
     add("物理术语误用(饱和度)", "WARN" if sat_hits else "PASS", len(sat_hits), "0", "干雪压实程度请用“相对密度/体积压实率/孔隙率”，勿用“饱和度”")
 
-    # 10. “图X展示了”反模式
+    # 12. “图X展示了”反模式
     fig_openers = len(re.findall(r"(?:^|\n)\s*图\s*\d+\s*(?:展示|显示|给出|描述)了", raw))
     add("结果段首句结论先行", "WARN" if fig_openers else "PASS", fig_openers, "0", "首句应先给物理结论，将（图 X）放句尾")
 

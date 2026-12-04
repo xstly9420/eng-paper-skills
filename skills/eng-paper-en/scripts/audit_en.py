@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Zero-dependency English manuscript auditor for eng-paper-en.
+Zero-dependency English manuscript auditor (v2) for eng-paper-en.
 Supports .tex (with external .bib auto-detection or --bib), .md, and .docx
 across EN-Robotics and EN-Mechanics tracks.
 """
@@ -95,7 +95,7 @@ def load_text(path: Path) -> str:
 def strip_latex_noise(txt: str) -> str:
     txt = re.sub(r"(?<!\\)(?<!\d)%.*", "", txt)
     txt = txt.replace(r"\%", "%")
-    txt = re.sub(r"\\(?:cite|citep|citet|ref|eqref|label)\{[^}]*\}", " [REF] ", txt)
+    txt = re.sub(r"\\(?:cite|citep|citet|ref|cref|autoref|eqref|label)\{[^}]*\}", " [REF] ", txt)
     txt = re.sub(r"\\(?:textbf|textit|emph|mathrm|text)\{([^}]*)\}", r"\1", txt)
     return txt
 
@@ -129,6 +129,22 @@ def extract_abstract(raw: str, ext: str) -> str:
         re.S | re.I,
     )
     return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+
+def extract_introduction(raw: str, ext: str) -> str:
+    if ext == ".tex":
+        m = re.search(
+            r"\\section\*?\{(?:[\dIVX]+\.?\s*)?Introduction\}(.*?)(?=\\section|\\end\{document\})",
+            raw,
+            re.S | re.I,
+        )
+        return m.group(1) if m else ""
+    m = re.search(
+        r"(?:^|\n)#+\s*(?:[\dIVX]+\.?\s*)?Introduction\s*\n(.*?)(?=\n#+\s+|$)",
+        raw,
+        re.S | re.I,
+    )
+    return m.group(1) if m else ""
 
 
 def extract_conclusion(raw: str, ext: str) -> str:
@@ -186,7 +202,6 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
         return cnt, rec, f"bib:{explicit_bib.name}"
 
     if ext == ".tex":
-        # Auto-detect \bibliography{a,b} or \addbibresource{a.bib}
         bib_names = []
         for m in re.finditer(r"\\bibliography\{([^}]+)\}", raw):
             for part in m.group(1).split(","):
@@ -198,8 +213,7 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
             if p:
                 bib_names.append(p)
         if bib_names:
-            bib_paths = [doc_path.parent / bn for bn in bib_names]
-            existing = [bp for bp in bib_paths if bp.exists()]
+            existing = [doc_path.parent / bn for bn in bib_names if (doc_path.parent / bn).exists()]
             if existing:
                 cnt, rec = parse_bib_files(existing)
                 return cnt, rec, "auto-bib:" + ",".join(bp.name for bp in existing)
@@ -219,6 +233,45 @@ def extract_references(raw: str, ext: str, doc_path: Path, explicit_bib: Path | 
     years = [int(y) for y in re.findall(r"\b(19[5-9]\d|20[0-2]\d)\b", rtxt) if int(y) <= 2026]
     rec = sum(1 for y in years if 2021 <= y <= 2026) / len(years) if years else 0.0
     return cnt, round(rec, 3), "inline-text"
+
+
+def check_figures_tables_captions(raw: str, ext: str) -> tuple[list[str], list[str]]:
+    """Return (orphan_warnings, terse_caption_warnings)."""
+    orphans = []
+    terse = []
+
+    if ext == ".tex":
+        # Check LaTeX figure/table environments with \label{...}
+        for env in ["figure", "table"]:
+            for m in re.finditer(rf"\\begin\{{{env}\*?\}}(.*?)\\end\{{{env}\*?\}}", raw, re.S):
+                blk = m.group(1)
+                cap_m = re.search(r"\\caption(?:\[[^\]]*\])?\{(.*?)\}", blk, re.S)
+                if cap_m and env == "figure":
+                    cap_txt = re.sub(r"\\[a-zA-Z]+\{[^}]*\}", "", cap_m.group(1)).strip()
+                    if len(cap_txt.split()) < 6:
+                        terse.append(cap_txt[:50])
+                lbl_m = re.search(r"\\label\{([^}]+)\}", blk)
+                if lbl_m:
+                    lbl = lbl_m.group(1)
+                    if not re.search(rf"\\(?:ref|cref|Cref|autoref|eqref)\{{[^}}]*\b{re.escape(lbl)}\b", raw):
+                        orphans.append(f"{env}:{lbl}")
+    else:
+        # Markdown / docx caption lines: "Fig. 1: ..." or "Figure 2. ..."
+        declared_figs = set()
+        for m in re.finditer(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*(\d{1,2})\s*[:.]\s*([^\n]+)", raw, re.I):
+            num = int(m.group(1))
+            declared_figs.add(num)
+            if len(m.group(2).strip().split()) < 6:
+                terse.append(f"Fig.{num}: {m.group(2).strip()[:40]}")
+        if declared_figs:
+            body_without_caps = re.sub(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*\d{1,2}\s*[:.][^\n]+", "", raw, flags=re.I)
+            cited_figs = {int(x) for x in re.findall(r"\b(?:Fig\.|Figure)\s*(\d{1,2})\b", body_without_caps, re.I)}
+            for fnum in sorted(declared_figs - cited_figs):
+                orphans.append(f"unreferenced Fig.{fnum}")
+            for fnum in sorted(cited_figs - declared_figs):
+                orphans.append(f"missing caption for Fig.{fnum}")
+
+    return orphans, terse
 
 
 def word_jaccard(a: str, b: str) -> float:
@@ -266,6 +319,31 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
         overlap = word_jaccard(abs_txt, conc_txt)
         add("Abstract-Conclusion Overlap", "WARN" if overlap > 0.55 else "PASS", overlap, "<=0.55", "Conclusion should synthesize verified rules rather than paraphrase Abstract")
 
+    intro_txt = extract_introduction(raw, ext)
+    if intro_txt and len(intro_txt.split()) > 80:
+        if ext == ".tex":
+            cite_keys = set()
+            for cm in re.findall(r"\\(?:cite|citep|citet)\{([^}]+)\}", intro_txt):
+                for x in cm.split(","):
+                    if x.strip():
+                        cite_keys.add(x.strip())
+            intro_cites = len(cite_keys)
+        else:
+            unique_cites = set()
+            for grp in re.findall(r"\[([\d,\s\-–]+)\]", intro_txt):
+                for part in re.split(r"[,，\s]+", grp):
+                    m_rng = re.match(r"^(\d+)[\-–](\d+)$", part.strip())
+                    if m_rng:
+                        a, b = int(m_rng.group(1)), int(m_rng.group(2))
+                        if a <= b <= a + 30:
+                            unique_cites.update(str(k) for k in range(a, b + 1))
+                    elif part.strip().isdigit():
+                        unique_cites.add(part.strip())
+            for ay in re.findall(r"\([A-Z][a-z]+(?:\s+et\s+al\.)?,?\s*(?:19|20)\d{2}\)", intro_txt):
+                unique_cites.add(ay)
+            intro_cites = len(unique_cites)
+        add("Intro Citation Density", "PASS" if intro_cites >= 5 else "WARN", intro_cites, ">=5 unique citations", "48%–56% of total citations typically sit in Intro/Related Work")
+
     kws = extract_keywords(raw)
     klo, khi = cfg["kw_range"]
     add("Keywords Count", "PASS" if klo <= len(kws) <= khi else "WARN", len(kws), f"{klo}-{khi}", ", ".join(kws[:6]))
@@ -278,6 +356,10 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
         add("References Count", "PASS" if rlo <= ref_cnt <= rhi else "WARN", ref_cnt, f"{rlo}-{rhi}", ref_src)
         add("Recent 5-Year Share (2021-2026)", "PASS" if rec_ratio >= cfg["recency_min"] else "WARN", f"{round(rec_ratio*100,1)}%", f">={round(cfg['recency_min']*100)}%")
 
+    orphans, terse_caps = check_figures_tables_captions(raw, ext)
+    add("Orphan Figures/Tables", "WARN" if orphans else "PASS", len(orphans), "0", ", ".join(orphans[:6]))
+    add("Caption Completeness (>=6 words)", "WARN" if terse_caps else "PASS", len(terse_caps), "0 terse", ", ".join(terse_caps[:4]))
+
     ph_hits = [m.group(0) for pat in PLACEHOLDER_PATTERNS for m in re.finditer(pat, raw)]
     add("Unresolved Placeholders", "FAIL" if ph_hits else "PASS", len(ph_hits), "0", ", ".join(sorted(set(ph_hits))[:6]))
 
@@ -287,7 +369,6 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("Code Enum / Slang Leak", "FAIL" if code_hits else "PASS", len(code_hits), "0", ", ".join(sorted(set(code_hits))[:8]))
 
-    # Domain term trap: snow saturation (for compaction, use relative density/porosity)
     sat_hits = []
     for m in re.finditer(r".{0,25}\bsnow\s+saturation\b.{0,25}", raw, re.I):
         ctx = m.group(0)
