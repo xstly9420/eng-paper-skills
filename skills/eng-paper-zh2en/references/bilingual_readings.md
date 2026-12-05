@@ -26,3 +26,19 @@ The bilingual Chinese-English journals indexed in `eng-paper-zh/references/paper
 2. **Calibration Source vs. Simulation Mechanism** ([极地研究 2022](https://journal.chinare.org.cn/CN/10.13679/j.jdyj.20220436), bilingual abstract): Explicitly separate laboratory triaxial calibration runs (`calibrated against indoor compression tests`) from DEM bond-breakage observations (`simulated particle bond breakage indicates...`).
 3. **Grouped Multi-Panel Captions** ([自动化学报 2024](https://www.aas.net.cn/cn/article/doi/10.16383/j.aas.c240738), Fig. 6): When translating bilingual captions for 6–12 subfigures, group by **physical quantity** (`center-of-mass height, forward speed, and foot slip distance`) first, then list controllers or terrains instead of translating panel labels one-by-one mechanically.
 4. **Coordinate Frame Naming** ([浙江大学学报 2024](https://www.zjujournals.com/eng/article/2024/1008-973X/20240804.shtml), Fig. 3): Carry over origin, axis alignment, and signal separation (`position tracking` vs. `attitude tracking`) verbatim when translating method paragraphs—never merge them into generic `"motion error"`.
+
+---
+
+## 3. Bilingual Figure/Table Captions & R1 Rebuttal Translation Patterns
+
+### Figure & Table Captions (Keep Noun-Phrase Tightness)
+| Chinese Source Pattern | Direct Calque (Avoid) | Idiomatic Engineering English |
+| :--- | :--- | :--- |
+| `图 4 12° 压实雪坡工况下三种控制器横向速度跟踪误差对比（n=5）` | `Fig. 4 Comparison curve of lateral velocity tracking error of three controllers under 12 deg compacted snow slope working condition (n=5).` | `Fig. 4. Lateral velocity tracking error across three controllers on a 12 deg compacted snow slope (n = 5 runs).` |
+| `表 2 拟合组与留出验证组下的轨迹跟踪均方根误差对比` | `Table 2 Comparison table of trajectory tracking root mean square error under fitting group and holdout validation group.` | `Table II. Trajectory tracking RMSE under parameter-fitting and holdout validation regimes.` |
+
+### R1 Rebuttal Letter Openings (ZH -> EN)
+| Chinese Rebuttal Intent | Idiomatic IEEE / Elsevier English |
+| :--- | :--- |
+| `感谢审稿专家指出该问题，我们已在第 3.2 节补充了……` | `We thank the reviewer for raising this point. We have added ... in Section III-B and updated Table II accordingly.` |
+| `受限于低温实机条件，斜坡试验目前仅在仿真中开展，已在局限性中说明。` | `Because low-temperature field deployment remains constrained to level static trials, dynamic slope validation is bounded to simulation; we have made this scope explicit in Section V-C (Limitations).` |

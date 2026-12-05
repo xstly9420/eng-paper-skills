@@ -46,15 +46,54 @@ def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")
 
 
+def _normalize_metric_text(txt: str) -> str:
+    s = txt.translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    s = re.sub(r"\\(?:SI|qty)\s*\{([^{}]+)\}\s*\{([^{}]*)\}", r"\1 \2", s)
+    s = re.sub(r"\\num\s*\{([^{}]+)\}|\\ang\s*\{([^{}]+)\}", lambda m: (m.group(1) or m.group(2)), s)
+    s = re.sub(r"\\meter\s*\\per\s*\\second", "m/s", s)
+    s = re.sub(r"\\hertz\b", "hz", s)
+    s = re.sub(r"\\millisecond\b", "ms", s)
+    s = re.sub(r"\\kilopascal\b", "kpa", s)
+    s = re.sub(r"\\megapascal\b", "mpa", s)
+    s = re.sub(r"\\percent\b", "%", s)
+    s = s.replace(r"\%", "%")
+    s = re.sub(r"(?<=\d),(?=\d{3}\b)", "", s)
+    s = s.replace("°", " deg ").replace("m·s⁻¹", " m/s ").replace("m·s-1", " m/s ")
+    s = re.sub(r"\bm\s*s\^\{?-1\}?", "m/s", s)
+    s = re.sub(r"\bdegrees?\b", "deg", s, flags=re.I)
+    for zh_u, en_u in [("千帕", "kpa"), ("兆帕", "mpa"), ("毫米", "mm"), ("厘米", "cm"), ("赫兹", "hz"), ("毫秒", "ms"), ("度", "deg")]:
+        s = re.sub(rf"(\d)\s*{zh_u}", rf"\1 {en_u}", s)
+    return s
+
+
 def _extract_metrics(txt: str) -> set[str]:
-    norm = re.sub(r"\\(?:SI|qty)\s*\{([^{}]+)\}\s*\{([^{}]*)\}", r"\1 \2", txt)
-    norm = re.sub(r"\\num\s*\{([^{}]+)\}|\\ang\s*\{([^{}]+)\}", lambda m: (m.group(1) or m.group(2)), norm)
-    norm = norm.replace(r"\%", "%").translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    norm = _normalize_metric_text(txt)
     metrics = set()
-    for m in re.finditer(r"(\d+(?:\.\d+)?%|\d+\.\d+|(?:\d{2,}|\d+\.\d+)\s*(?:Hz|kHz|ms|kPa|MPa|mm|cm|m/s|km/h|deg|°|N·m|N))", norm, re.I):
-        tok = re.sub(r"\s+", "", m.group(1).lower()).replace("°", "deg")
+    for m in re.finditer(r"(\d+(?:\.\d+)?%|\d+\.\d+|(?:\d{2,}|\d+\.\d+)\s*(?:hz|khz|ms|kpa|mpa|mm|cm|m/s|km/h|deg|n·m|n))", norm, re.I):
+        tok = re.sub(r"\s+", "", m.group(1).lower())
         metrics.add(tok)
     return metrics
+
+
+def _extract_zh_abstract(zh: str) -> str:
+    m = re.search(
+        r"(?:^|\n)#*\s*摘\s*要\s*[：:]?\s*\n?(.*?)(?=\n\s*(?:#+\s+|\*\*)?(?:关键词|0\s*引言|1\s*引言|第\s*1\s*章|Abstract|English)|\n\s*#+\s+)",
+        zh,
+        re.S,
+    )
+    return m.group(1).strip() if m else ""
+
+
+def _extract_en_abstract(en: str) -> str:
+    m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", en, re.S)
+    if m:
+        return m.group(1).strip()
+    m2 = re.search(
+        r"(?:^|\n)#*\s*Abstract\s*[:.\-—]?\s*\n?(.*?)(?=\n\s*(?:#+\s+|\*\*)?(?:Keywords|Key\s*words|1\.|I\.|Introduction)|\n\s*#+\s+)",
+        en,
+        re.S | re.I,
+    )
+    return m2.group(1).strip() if m2 else ""
 
 
 def audit_pair(zh_path: Path, en_path: Path) -> dict:
@@ -65,10 +104,11 @@ def audit_pair(zh_path: Path, en_path: Path) -> dict:
     def add(item: str, status: str, val, target, note: str = ""):
         findings.append({"item": item, "status": status, "value": val, "target": target, "note": note})
 
-    # 1. Numeric / unit preservation
+    # 1. Bidirectional Numeric & Unit Preservation
     zh_nums = _extract_metrics(zh)
-    en_norm = re.sub(r"\s+", "", _read_text(en_path).lower()).replace(r"\%", "%").replace("°", "deg")
-    en_norm = re.sub(r"\\(?:si|qty)\{([^{}]+)\}\{([^{}]*)\}", r"\1\2", en_norm)
+    en_nums = _extract_metrics(en)
+    en_norm = re.sub(r"\s+", "", _normalize_metric_text(en).lower())
+    zh_norm = re.sub(r"\s+", "", _normalize_metric_text(zh).lower())
     missing_nums = []
     for tok in sorted(zh_nums):
         core = re.sub(r"(deg|hz|khz|ms|kpa|mpa|mm|cm|m/s|km/h|n·m|n|%)$", "", tok)
@@ -82,7 +122,22 @@ def audit_pair(zh_path: Path, en_path: Path) -> dict:
         ", ".join(missing_nums[:8]) if missing_nums else f"All {len(zh_nums)} ZH metrics preserved",
     )
 
-    # 2. Scope-qualifier fidelity
+    hallucinated_nums = []
+    for tok in sorted(en_nums):
+        core = re.sub(r"(deg|hz|khz|ms|kpa|mpa|mm|cm|m/s|km/h|n·m|n|%)$", "", tok)
+        if core.isdigit() and 1900 <= int(core) <= 2030:
+            continue
+        if tok not in zh_norm and core not in zh_norm:
+            hallucinated_nums.append(tok)
+    add(
+        "Hallucinated Metrics Check (EN->ZH)",
+        "WARN" if hallucinated_nums else "PASS",
+        len(hallucinated_nums),
+        "0 extra EN numbers",
+        ", ".join(hallucinated_nums[:8]) if hallucinated_nums else "No ungrounded numbers introduced in EN",
+    )
+
+    # 2. Scope-qualifier fidelity (document + Abstract isolation)
     dropped_scopes = []
     for zh_term, en_pat, msg in SCOPE_PAIRS:
         zh_terms = zh_term.split("/")
@@ -95,6 +150,21 @@ def audit_pair(zh_path: Path, en_path: Path) -> dict:
         "0 dropped",
         " | ".join(dropped_scopes[:4]) if dropped_scopes else "Simulation/static/uncalibrated/scope bounds preserved",
     )
+
+    zh_abs = _extract_zh_abstract(zh)
+    en_abs = _extract_en_abstract(en)
+    if len(zh_abs) >= 20 and len(en_abs.split()) >= 12:
+        abs_dropped = []
+        for zh_term, en_pat, _ in SCOPE_PAIRS:
+            if any(t in zh_abs for t in zh_term.split("/")) and not re.search(en_pat, en_abs, re.I):
+                abs_dropped.append(zh_term)
+        add(
+            "Abstract Scope Qualifier Fidelity",
+            "FAIL" if abs_dropped else "PASS",
+            len(abs_dropped),
+            "0 dropped in Abstract",
+            ", ".join(abs_dropped) if abs_dropped else "ZH and EN Abstracts carry matching boundary qualifiers",
+        )
 
     # 3. Structural expansion check (ZH->EN sentence ratio)
     zh_chars = len(re.sub(r"[^\u4e00-\u9fff]", "", zh))

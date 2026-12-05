@@ -766,6 +766,80 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             res_mdpi = check_format.check_format(mdpi, venue="mdpi")
             self.assertEqual(find_check(res_mdpi, "MDPI Abstract Hard Cap")["status"], "FAIL")
 
+    def test_21_zh2en_bidirectional_and_abstract_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            zh_p = td / "full_zh.md"
+            en_p = td / "full_en.md"
+            zh_p.write_text(
+                "# 四足机器人控制研究\n\n## 摘要\n仿真验证表明在 12° 雪坡下误差降低 24.5%，机载估计未标定。\n\n"
+                "## 4 结果分析\n仿真中 12 度工况下降 24.5%。\n",
+                encoding="utf-8",
+            )
+            # Abstract omits simulation & uncalibrated qualifiers even though body mentions simulation later,
+            # AND introduces an ungrounded 48.9% number not present in ZH.
+            en_p.write_text(
+                "# Quadruped Control Study\n\n## Abstract\nTrials on 12 degrees slope cut error by 24.5% and boost gain by 48.9%.\n\n"
+                "## 4 Results\nSimulated trials use uncalibrated estimates at 12 deg (24.5%).\n",
+                encoding="utf-8",
+            )
+            res = audit_zh2en.audit_pair(zh_p, en_p)
+            self.assertEqual(find_check(res, "Numeric & Unit Preservation")["status"], "PASS")
+            self.assertEqual(find_check(res, "Hallucinated Metrics Check (EN->ZH)")["status"], "WARN")
+            self.assertIn("48.9%", find_check(res, "Hallucinated Metrics Check (EN->ZH)")["note"])
+            self.assertEqual(find_check(res, "Abstract Scope Qualifier Fidelity")["status"], "FAIL")
+
+    def test_22_formats_log_and_pdf_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            tex = td / "main.tex"
+            log = td / "main.log"
+            pdf = td / "main.pdf"
+            tex.write_text(
+                "\\documentclass[letterpaper,10pt,conference]{ieeeconf}\n"
+                "\\begin{document}\n\\bibliographystyle{IEEEtran}\n\\end{document}\n",
+                encoding="utf-8",
+            )
+            log.write_text(
+                "LaTeX Warning: Reference `fig:missing' on page 3 undefined on input line 42.\n"
+                "Overfull \\hbox (14.2pt too wide) in paragraph at lines 50--51\n",
+                encoding="utf-8",
+            )
+            # Minimal valid-header byte payload containing 9 pages catalog for RA-L ceiling check
+            pdf.write_bytes(b"%PDF-1.4\n1 0 obj\n<< /Type /Pages /Count 9 >>\nendobj\n")
+            res = check_format.check_format(tex, venue="ieee-ral")
+            self.assertEqual(find_check(res, "LaTeX Log Undefined Refs/Cites")["status"], "FAIL")
+            self.assertEqual(find_check(res, "LaTeX Log Overfull Hbox")["status"], "WARN")
+            self.assertEqual(find_check(res, "Compiled PDF Page Budget")["status"], "FAIL")
+
+    def test_23_md_to_zh_docx_embeds_real_png(self):
+        import struct, zlib
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            png_p = td / "plot.png"
+            md_p = td / "paper_img.md"
+            docx_p = td / "paper_img.docx"
+
+            def chunk(ctype: bytes, data: bytes) -> bytes:
+                c = ctype + data
+                return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c) & 0xFFFFFFFF)
+
+            ihdr = struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0)
+            idat = zlib.compress(b"\x00\xff\x00\x00\x00\xff\x00\x00\xff\x00\x00\xff\x00\xff")
+            png_p.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b""))
+
+            md_p.write_text("# 测试实图嵌入论文标题\n\n![图 1 雪坡仿真曲线对比图](plot.png)\n", encoding="utf-8")
+            md_to_docx.convert_md_to_docx(md_p, docx_p)
+            with zipfile.ZipFile(docx_p, "r") as z:
+                names = set(z.namelist())
+                self.assertIn("word/media/image1.png", names)
+                doc_xml = z.read("word/document.xml").decode("utf-8")
+                rels_xml = z.read("word/_rels/document.xml.rels").decode("utf-8")
+                ct_xml = z.read("[Content_Types].xml").decode("utf-8")
+            self.assertIn("<a:blip r:embed=\"rId3\"/>", doc_xml)
+            self.assertIn("media/image1.png", rels_xml)
+            self.assertIn('Extension="png"', ct_xml)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

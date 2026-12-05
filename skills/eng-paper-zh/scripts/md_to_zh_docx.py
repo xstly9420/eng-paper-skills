@@ -9,6 +9,7 @@ Generates publication-ready OOXML (.docx) with:
 """
 import argparse
 import re
+import struct
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -205,6 +206,52 @@ def make_paragraph(text: str, style: str | None = None, align: str | None = None
     return f"<w:p>{ppr_s}{make_runs(text, bold=bold, superscript_cites=superscript_cites, font=font, size_hp=size_hp)}</w:p>"
 
 
+def _read_image_size(path: Path) -> tuple[int, int, str]:
+    """Read pixel dimensions (width, height, ext) from PNG or JPEG headers without external libraries."""
+    data = path.read_bytes()
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        w, h = struct.unpack(">II", data[16:24])
+        return max(w, 1), max(h, 1), "png"
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                h, w = struct.unpack(">HH", data[i + 5 : i + 9])
+                return max(w, 1), max(h, 1), "jpg"
+            if marker in (0xD8, 0xD9, 0x01) or (0xD0 <= marker <= 0xD7):
+                i += 2
+                continue
+            seg_len = struct.unpack(">H", data[i + 2 : i + 4])[0]
+            i += 2 + seg_len
+    return 800, 500, path.suffix.lower().lstrip(".") or "png"
+
+
+def make_image_paragraph(rid: str, doc_pr_id: int, w_px: int, h_px: int, name: str) -> str:
+    """Build centered OOXML <w:drawing> paragraph scaled proportionally inside A4 width."""
+    max_cx = 5200000  # ~14.4 cm inside 2.54 cm margins
+    raw_cx = w_px * 9525
+    cx = min(raw_cx, max_cx) if raw_cx >= 1800000 else min(max_cx, raw_cx * 2)
+    cy = max(100000, int(cx * h_px / max(w_px, 1)))
+    return (
+        "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:drawing>"
+        "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">"
+        f"<wp:extent cx=\"{cx}\" cy=\"{cy}\"/>"
+        f"<wp:docPr id=\"{doc_pr_id}\" name=\"{escape(name)}\"/>"
+        "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+        "<pic:pic>"
+        "<pic:nvPicPr><pic:cNvPr id=\"0\" name=\"Picture\"/><pic:cNvPicPr/></pic:nvPicPr>"
+        f"<pic:blipFill><a:blip r:embed=\"{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+        f"<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>"
+        "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>"
+        "</pic:pic></a:graphicData></a:graphic>"
+        "</wp:inline></w:drawing></w:r></w:p>"
+    )
+
+
 def build_three_line_table(table_lines: list[str], title_font: str) -> str:
     rows = []
     for ln in table_lines:
@@ -247,6 +294,7 @@ def build_three_line_table(table_lines: list[str], title_font: str) -> str:
 def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体", body_font: str = "宋体") -> None:
     lines = md_path.read_text(encoding="utf-8", errors="ignore").splitlines()
     blocks = []
+    embedded_images = []  # list of (rid, media_filename, ext, raw_bytes)
     in_refs = False
     in_abstract_en = False
     i = 0
@@ -311,11 +359,25 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
             blocks.append(make_paragraph(f"${eq_body}$", align="center", font="Times New Roman", space_before=80, space_after=80))
             continue
 
-        # Markdown figure link placeholder ![caption](path)
-        m_img = re.match(r"^!\[([^\]]*)\]\([^)]+\)$", s)
+        # Markdown figure ![caption](path): embed existing PNG/JPEG cleanly, else centered placeholder
+        m_img = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)$", s)
         if m_img:
             cap = m_img.group(1).strip() or "插图位置"
-            blocks.append(make_paragraph(f"[插图占位：{cap}]", align="center", font=title_font, size_hp=19))
+            raw_ref = m_img.group(2).strip()
+            img_p = Path(raw_ref)
+            if not img_p.is_absolute():
+                img_p = md_path.parent / img_p
+            if img_p.exists() and img_p.suffix.lower() in (".png", ".jpg", ".jpeg"):
+                w_px, h_px, norm_ext = _read_image_size(img_p)
+                img_idx = len(embedded_images) + 1
+                rid = f"rId{img_idx + 2}"
+                media_name = f"image{img_idx}.{norm_ext}"
+                embedded_images.append((rid, media_name, norm_ext, img_p.read_bytes()))
+                blocks.append(make_image_paragraph(rid, img_idx, w_px, h_px, media_name))
+                if m_img.group(1).strip():
+                    blocks.append(make_paragraph(cap, align="center", bold=True, font=title_font, size_hp=19))
+            else:
+                blocks.append(make_paragraph(f"[插图占位：{cap}]", align="center", font=title_font, size_hp=19))
             i += 1
             continue
 
@@ -354,7 +416,10 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
     doc_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
-        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+        'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
         f'<w:body>{"".join(blocks)}'
         '<w:sectPr>'
         '<w:footerReference w:type="default" r:id="rId2"/>'
@@ -363,14 +428,30 @@ def convert_md_to_docx(md_path: Path, out_path: Path, title_font: str = "黑体"
         '</w:body></w:document>'
     )
 
+    extra_ct = ""
+    img_exts = {ext for _, _, ext, _ in embedded_images}
+    if "png" in img_exts:
+        extra_ct += '  <Default Extension="png" ContentType="image/png"/>\n'
+    if "jpg" in img_exts:
+        extra_ct += '  <Default Extension="jpg" ContentType="image/jpeg"/>\n'
+    ct_xml = CONTENT_TYPES_XML.replace("</Types>", f"{extra_ct}</Types>") if extra_ct else CONTENT_TYPES_XML
+
+    extra_rels = "".join(
+        f'  <Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/{mname}"/>\n'
+        for rid, mname, _, _ in embedded_images
+    )
+    doc_rels_xml = DOC_RELS_XML.replace("</Relationships>", f"{extra_rels}</Relationships>") if extra_rels else DOC_RELS_XML
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", CONTENT_TYPES_XML)
+        z.writestr("[Content_Types].xml", ct_xml)
         z.writestr("_rels/.rels", RELS_XML)
-        z.writestr("word/_rels/document.xml.rels", DOC_RELS_XML)
+        z.writestr("word/_rels/document.xml.rels", doc_rels_xml)
         z.writestr("word/styles.xml", build_styles_xml(title_font, body_font))
         z.writestr("word/footer1.xml", FOOTER_XML)
         z.writestr("word/document.xml", doc_xml)
+        for _, mname, _, raw_b in embedded_images:
+            z.writestr(f"word/media/{mname}", raw_b)
 
 
 def main():

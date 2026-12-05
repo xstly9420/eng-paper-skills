@@ -33,7 +33,7 @@ Empirical baselines calibrated on **295 English domain-matched papers** (within 
 
 ## 2. Formatting & Template Conventions
 
-Use the current venue template and submission stage. See [LaTeX workflow](latex_workflow.md) for class selection, including RA-L review and final formats.
+Use the current venue template and submission stage. See [LaTeX workflow](latex_workflow.md) for class selection, and invoke companion skill **`eng-paper-formats`** (`publisher_matrix.md`, `ieee_guide.md`, `elsevier_copernicus_springer_mdpi.md`, `check_format.py --log --pdf`) for authoritative publisher declarations, abstract limits, blind anonymization, and compiled PDF/log verification.
 
 ### `EN-Robotics` (IEEE T-RO / RA-L / ICRA / IROS / MDPI)
 - **LaTeX Class**: `\documentclass[journal]{IEEEtran}` or `ieeeconf` (`letterpaper, 10pt, conference`).

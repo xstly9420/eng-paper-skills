@@ -1,0 +1,41 @@
+\documentclass[sn-mathphys-num]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{siunitx}
+
+\begin{document}
+
+\title[Short Title]{<Descriptive Engineering Manuscript Title>}
+
+\author*[1]{\fnm{First} \sur{Author}}\email{author@example.edu}
+\affil*[1]{\orgdiv{Department}, \orgname{University}, \orgaddress{\city{City}, \country{Country}}}
+
+\abstract{Unstructured 150--250 word summary covering operational challenge, modeling/control formulation, validation scope, and verified quantitative metrics.}
+
+\keywords{quadruped robot, active suspension, terramechanics, model predictive control}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+% Grouped prior work -> structural gap -> objective.
+
+\section{Modeling and Control Formulation}\label{sec:method}
+% Physical meaning -> I-P-O chain -> coordinate frames -> governing equations.
+
+\section{Simulation and Experimental Results}\label{sec:results}
+% Separate fitting vs. holdout trials; conclusion-first paragraph openings.
+
+\section{Conclusion}\label{sec:conclusion}
+% Synthesize verified rules and bounded next steps.
+
+\section*{Declarations}
+\begin{itemize}
+  \item \textbf{Funding}: [DATA-PENDING]
+  \item \textbf{Conflict of interest}: The authors declare no competing interests.
+  \item \textbf{Data availability}: Available from the corresponding author on reasonable request.
+\end{itemize}
+
+\bibliography{refs}
+\end{document}

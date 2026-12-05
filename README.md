@@ -52,19 +52,19 @@ python skills/eng-paper-zh/scripts/audit_zh.py manuscript.docx --venue ZH-Core
 python skills/eng-paper-zh/scripts/md_to_zh_docx.py draft.md manuscript.docx
 ~~~
 
-中文转换脚本提供基础 Word 排版草稿，支持三线表、上角标引用、简单公式上下标和页码。Markdown 图片写成占位，复杂公式需要另行转换。交付前在 Word 复核。
+中文转换脚本提供基础 Word 排版草稿，支持三线表、上角标引用、简单公式上下标、本地 PNG/JPEG 图片自适应嵌入（路径不存在时写占位）和页码。复杂矩阵公式仍需另行转换并在 Word 复核。
 
 Both scaffolds check all output paths before writing. `--force` permits replacing generated files. Use a new directory when the project contains material you want to preserve.
 
 ## Bilingual ZH->EN Audit & Publisher Format Pre-Flight
 
 ~~~bash
-# Audit ZH source vs. EN translation (numbers, units, scope qualifiers, run-ons, calques)
+# Audit ZH source vs. EN translation (bidirectional numeric/unit parity, Abstract scope qualifiers, run-ons, calques)
 python skills/eng-paper-zh2en/scripts/audit_zh2en.py source_zh.md translated_en.md
 
-# Check venue format & double-blind anonymization (ieee-ral, ieee-tro, elsevier, copernicus, springer, mdpi, zh-tier1, zh-thesis)
+# Check venue format, double-blind leaks, LaTeX .log overflows & PDF page limits
 python skills/eng-paper-formats/scripts/check_format.py main.tex --venue elsevier
-python skills/eng-paper-formats/scripts/check_format.py main.tex --venue ieee-ral --blind
+python skills/eng-paper-formats/scripts/check_format.py main.tex --venue ieee-ral --blind --log main.log --pdf main.pdf
 ~~~
 
 ## Verification

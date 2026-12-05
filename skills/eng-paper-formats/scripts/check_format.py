@@ -46,7 +46,24 @@ def _load_text(path: Path, depth: int = 0, visited: set | None = None) -> str:
     return txt
 
 
-def check_format(path: Path, venue: str, blind: bool = False) -> dict:
+def _count_pdf_pages(pdf_path: Path) -> int:
+    """Zero-dependency PDF page counter using catalog /Pages /Count or /Type /Page fallback."""
+    data = pdf_path.read_bytes()
+    counts = [int(x) for x in re.findall(rb"/Type\s*/Pages\b[^>]*?/Count\s+(\d+)", data, re.S)]
+    if not counts:
+        counts = [int(x) for x in re.findall(rb"/Count\s+(\d+)[^>]*?/Type\s*/Pages\b", data, re.S)]
+    if counts:
+        return max(counts)
+    return len(re.findall(rb"/Type\s*/Page(?!s)\b", data))
+
+
+def check_format(
+    path: Path,
+    venue: str,
+    blind: bool = False,
+    log_path: Path | None = None,
+    pdf_path: Path | None = None,
+) -> dict:
     raw = _load_text(path)
     ext = path.suffix.lower()
     findings = []
@@ -140,6 +157,42 @@ def check_format(path: Path, venue: str, blind: bool = False) -> dict:
                 leaks.append(f"{label}: {m.group(0)[:35]}")
         add("Double-Blind Anonymization", "FAIL" if leaks else "PASS", len(leaks), "0 leaks", " ; ".join(leaks[:4]))
 
+    # Optional compiled LaTeX .log audit (auto-detect beside .tex if present)
+    eff_log = log_path or (path.with_suffix(".log") if ext == ".tex" and path.with_suffix(".log").exists() else None)
+    if eff_log and eff_log.exists():
+        ltxt = eff_log.read_text(encoding="utf-8", errors="ignore")
+        undef = re.findall(r"LaTeX Warning:\s*(?:Reference|Citation)\s*[`']([^'`]+)'[^\n]*undefined", ltxt)
+        has_undef_summary = bool(re.search(r"There were undefined (?:references|citations)", ltxt))
+        if undef or has_undef_summary:
+            add("LaTeX Log Undefined Refs/Cites", "FAIL", max(len(undef), 1), "0 undefined", ", ".join(sorted(set(undef))[:6]))
+        else:
+            add("LaTeX Log Undefined Refs/Cites", "PASS", 0, "0 undefined", f"Scanned {eff_log.name}")
+
+        overfull = [float(x) for x in re.findall(r"Overfull \\hbox \((\d+(?:\.\d+)?)pt too wide\)", ltxt)]
+        sig_ov = [w for w in overfull if w >= 5.0]
+        add(
+            "LaTeX Log Overfull Hbox",
+            "WARN" if sig_ov else "PASS",
+            len(sig_ov),
+            "0 (>=5pt)",
+            f"Max overfull={max(sig_ov):.1f}pt" if sig_ov else "No significant line/table overflow",
+        )
+
+    # Optional compiled .pdf page-budget check (auto-detect beside .tex if present)
+    eff_pdf = pdf_path or (path.with_suffix(".pdf") if ext == ".tex" and path.with_suffix(".pdf").exists() else None)
+    if eff_pdf and eff_pdf.exists():
+        pages = _count_pdf_pages(eff_pdf)
+        if venue == "ieee-ral":
+            p_status = "FAIL" if pages > 8 else ("WARN" if pages > 6 else "PASS")
+            p_target = "6p base (max 8p)"
+        elif venue == "ieee-tro":
+            p_status = "WARN" if pages > 18 else "PASS"
+            p_target = "<=18p regular"
+        else:
+            p_status = "PASS"
+            p_target = "Recorded"
+        add("Compiled PDF Page Budget", p_status, f"{pages}p", p_target, eff_pdf.name)
+
     return {
         "file": str(path),
         "venue": venue,
@@ -169,6 +222,8 @@ def main():
     ap.add_argument("file", help="Path to .tex, .md, or .docx manuscript")
     ap.add_argument("--venue", required=True, choices=["ieee-ral", "ieee-tro", "elsevier", "copernicus", "springer", "mdpi", "zh-tier1", "zh-thesis"])
     ap.add_argument("--blind", action="store_true", help="Enable double-blind anonymization leak checks")
+    ap.add_argument("--log", help="Optional explicit path to compiled LaTeX .log")
+    ap.add_argument("--pdf", help="Optional explicit path to compiled .pdf for page-limit check")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -177,7 +232,9 @@ def main():
         print(f"File not found: {p}", file=sys.stderr)
         sys.exit(2)
 
-    res = check_format(p, venue=args.venue, blind=args.blind)
+    lp = Path(args.log) if args.log else None
+    pp = Path(args.pdf) if args.pdf else None
+    res = check_format(p, venue=args.venue, blind=args.blind, log_path=lp, pdf_path=pp)
     print(json.dumps(res, ensure_ascii=False, indent=2) if args.json else format_md(res))
     sys.exit(1 if res["fail"] > 0 else 0)
 

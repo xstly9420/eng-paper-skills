@@ -15,6 +15,7 @@ Use this skill for publisher templates, front/back matter rules, citation styles
 | IEEE T-RO / RA-L (review vs. final) / ICRA / IROS | [IEEE guide](references/ieee_guide.md) |
 | Elsevier (`elsarticle`), Copernicus, Springer (`sn-jnl`), MDPI | [Elsevier, Copernicus, Springer & MDPI guide](references/elsevier_copernicus_springer_mdpi.md) |
 | 中文核心/一级学报与工学硕博学位论文格式、GB/T 7714-2025、盲审 | [中文期刊与学位论文格式规范](references/zh_journal_and_thesis_format.md) |
+| Copernicus / Springer `sn-jnl` / MDPI 投稿骨架与中英文 R1 修回模板 | `templates/copernicus_skeleton.tex` · `templates/springer_sn_jnl_skeleton.tex` · `templates/mdpi_skeleton.tex` · `templates/rebuttal_en_template.md` · `templates/rebuttal_zh_template.md` |
 
 ## Pre-Submission Format & Anonymization Rules
 
@@ -25,11 +26,11 @@ Use this skill for publisher templates, front/back matter rules, citation styles
 
 ## Automated Format Pre-Flight Script
 
-Run `scripts/check_format.py` (Python 3.10+) against `.tex`, `.md`, or `.docx`:
+Run `scripts/check_format.py` (Python 3.10+) against `.tex`, `.md`, or `.docx` (auto-detects adjacent `.log` and `.pdf` beside `.tex`, or accepts `--log` / `--pdf`):
 
 ```bash
 python scripts/check_format.py main.tex --venue elsevier
-python scripts/check_format.py main.tex --venue ieee-ral --blind
+python scripts/check_format.py main.tex --venue ieee-ral --blind --log main.log --pdf main.pdf
 python scripts/check_format.py manuscript.md --venue zh-tier1
 ```
 
