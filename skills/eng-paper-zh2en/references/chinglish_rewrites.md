@@ -50,3 +50,5 @@ When translating concise Chinese technical prose into English, LLMs routinely in
 | `不仅减小了超调，而且缩短了调节时间` | `This not only reduces overshoot, but also facilitates faster settling time.` | `The controller cuts overshoot by 18% and shortens settling time by 0.25 s (Table II).` |
 
 **Maintain Formal Academic Register**: Removing LLM inflation (`utilizes`, `thereby ensuring`) never means translating into casual prose (`works well`, `a lot of`, `pretty fast`, `gets better`). Calibrate formal verb selection directly against matched readings in `eng-paper-en/references/paper_examples.md` (`lowers`, `bounds`, `reduces from X to Y`, `coincides with`).
+
+**Minimal-Diff Revision Mode**: When polishing an existing user translation (`.tex`/`.md`), output targeted replacements (`Original -> Revised -> Reason`) preserving all existing LaTeX `\label`, `\cite`, units, and equation symbols untouched.

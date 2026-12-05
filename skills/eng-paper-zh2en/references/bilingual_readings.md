@@ -66,3 +66,15 @@ Three representative full-paragraph reconstructions showing how Chinese topic-co
   > 需明确当前结果的验证边界：所用雪地压力—沉陷与剪切先验主要参考平板压陷及冷区文献参数，目前尚未用同一批次真实雪样开展球形足端独立标定；受低温密封条件限制，现阶段实机仅在硬地参考路面及水平雪面完成短暂静态站立测试，斜坡动态滑行数据来自物理仿真推演，机载关节估算力仅作为未标定参考信号使用。
 - **Restructured English**:
   > Three validation boundaries govern the present findings. First, the snow pressure-sinkage and shear priors derive from plate-indentation literature rather than independent spherical-foot calibration on matched physical samples. Second, constrained by low-temperature sealing requirements, hardware testing covers only level hard-ground baselines and brief static stance on flat snow, leaving sloped dynamic traversal bounded to simulation. Third, onboard joint-current force readings serve strictly as uncalibrated internal reference signals rather than triaxial ground-truth measurements.
+
+### D. Snow Load–Penetration Hysteresis Loop (Figure-to-Prose)
+- **Chinese Source**:
+  > 如图 4a 所示，动态贯入深度低于 18 mm 时法向压实应力随位移线性增大，此后受雪体压实硬化影响进入平台段；卸载回弹阶段残余足印深度稳定在 14.2 mm，显式区别于峰值沉陷量（图 4b）。由于本试验未同步采集侧壁正应力，切向拖动力仍按耦合法向—推雪总阻力报告。
+- **Restructured English**:
+  > Normal compressive stress increases nearly linearly up to 18 mm dynamic sinkage before transitioning into a hardening plateau (Fig. 4a). During unloading recovery, residual footprint depth settles at 14.2 mm, distinct from instantaneous peak penetration (Fig. 4b). Because sidewall stress was not measured independently, horizontal drag is reported as coupled net resistance.
+
+### E. Active Suspension Frequency-Response Trade-Off (Figure-to-Prose)
+- **Chinese Source**:
+  > 相比被动悬架，主动天棚控制使 1.8 Hz 簧载质量共振峰衰减 6.4 dB，有效抑振带覆盖 0.8–3.2 Hz（图 5a）；代价是 8–12 Hz 高频非簧载局部出现轻微放大，且动行程峰值接近 21.5 mm 限位（图 5b）。
+- **Restructured English**:
+  > Active skyhook damping attenuates the 1.8 Hz sprung-mass resonance peak by 6.4 dB relative to passive springs across the 0.8–3.2 Hz target band (Fig. 5a). This improvement incurs minor amplification between 8 and 12 Hz near the unsprung mode while peak rattle space approaches 21.5 mm against the 25 mm stop (Fig. 5b).

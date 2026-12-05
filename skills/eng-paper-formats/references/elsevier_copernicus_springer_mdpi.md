@@ -37,3 +37,16 @@
 - **Numbering & Citations**: Sequential `[1]` via MDPI's custom `.bst`; `\isPreprints{\vspace*{-\baselineskip}}{}` templates handle line numbers automatically.
 - **Required End Sections**: `\authorcontributions{...}`, `\funding{...}`, `\dataavailability{...}`, `\conflictsofinterest{...}`.
 - **Figures & Tables**: Centered `booktabs` tables (`\toprule`/`\midrule`/`\bottomrule`, no vertical rules); SI units consistently formatted across text, axes, and table headers.
+
+---
+
+## 5. Language-Editing AI Disclosure Templates
+
+Verify current journal/university policy before submission. AI tools never qualify for authorship, and confidential unpublished manuscripts or peer-review reports must not be sent to unauthorized external services. When AI assistance was used strictly for grammar or language polishing under full human author verification, keep disclosures factual and concise:
+
+- **Elsevier (Mandatory statement placement per journal guide — e.g., before References)**:
+  > *"Declaration of generative AI and AI-assisted technologies in the writing process: During the preparation of this work the authors used [Tool Name] in order to refine English grammar and readability. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article."*
+- **IEEE / Springer Nature / MDPI**:
+  > Acknowledge language/editing assistance in Acknowledgments or Methods only where required by current IEEE Publication Services / Springer Nature editorial policy; keep all technical analysis, equations, figures, and citations human-verified.
+- **中文期刊与学位论文**：
+  > 遵循目标期刊或研究生院最新学术诚信细则；仅作文字语法润色且经作者逐句核对实验数值、推导与参考文献后，按规定格式如实说明，严禁由 AI 生成未经核实的文献或实验结果。

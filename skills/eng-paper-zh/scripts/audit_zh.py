@@ -88,6 +88,10 @@ def check_zh_ai_syntactic_tells(raw: str) -> list[str]:
     couplets = len(re.findall(r"不仅[^。！？\n]{1,35}而且|一方面[^。！？\n]{1,35}另一方面", raw))
     if couplets >= 2:
         tells.append(f"机械对偶('不仅…而且/一方面…另一方面' {couplets}处)")
+    body_zh = re.split(r"(?:^|\n)#*\s*参\s*考\s*文\s*献", raw, maxsplit=1)[0]
+    de_chains = [s for s in re.split(r"[。！？\n]", body_zh) if len(re.sub(r"\s+", "", s)) >= 12 and s.count("的") >= 4]
+    if len(de_chains) >= 2:
+        tells.append(f"长定语'的'字连环({len(de_chains)}句)")
     return tells
 
 

@@ -75,3 +75,14 @@ Removing LLM padding never means slipping into casual blog prose (`works great`,
 | **Vague Causal Guess** | *"Things go wrong near high speeds because the ground messes up the leg."* | *"Above 1.5 m/s, rear-foot slip ratios exceed 0.35 as tangential traction approaches the yield envelope (Fig. 7b)."* |
 
 **Transfer Rule**: When revising stiff LLM prose, study how matched papers in `paper_examples.md` state physical couplings cleanly without pompous verbs (`utilize`, `facilitate`) or casual conversation (`a lot`, `works well`, `pretty`, `basically`).
+
+---
+
+## 6. Four-Pass Editing & Minimal-Diff Revision Protocol
+
+Do not attempt to fix evidence, tone, rhythm, and LaTeX syntax in one chaotic sweep. Run four distinct passes—and when editing a user's existing `.tex` or draft, output minimal targeted diffs (`Original -> Revised -> Reason`) without mutating `\label`, `\cite`, or custom preamble macros:
+
+1. **Pass 1 (Evidence & Boundary Lock)**: Check fitted vs. holdout separation, simulation vs. hardware bounds, denominators, and SI units.
+2. **Pass 2 (Strip AI Skeletons)**: Delete hollow wrap-ups, transition clusters, `, thereby + -ing` tags, false-contrast binaries (`not only... but also`), and blacklisted buzzwords.
+3. **Pass 3 (Formal Register & Sentence Burstiness)**: Replace casual phrasing using `paper_examples.md`, convert passive placeholder descriptions into active engineering claims, and vary sentence length (mix 10–14-word assertions with 20–30-word explanations).
+4. **Pass 4 (Cross-Ref & Audit Verification)**: Reconcile numbers between Abstract, tables, captions, and text, then run `scripts/audit_en.py`.

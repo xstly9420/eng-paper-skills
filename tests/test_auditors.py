@@ -951,6 +951,38 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             res_zh = audit_zh.audit(zh_long, "ZH-Thesis")
             self.assertEqual(find_check(res_zh, "中文AI句式与空洞套话")["status"], "PASS", msg=res_zh)
 
+    def test_27_burstiness_and_zh_de_chain_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            # 1) Uniform ~20-word sentences -> triggers monotonous sentence rhythm WARN
+            mono_sents = [
+                f"Controller trial number {i} evaluates quadruped body pitch deviation across flat compacted terrain at steady speed."
+                for i in range(1, 10)
+            ]
+            en_mono = td / "mono.md"
+            en_mono.write_text(
+                "# Study of Pitch Control\n\n## Abstract\nPitch error drops by 24.5% in 200 Hz tests.\n\n"
+                "## 4. Results\n" + " ".join(mono_sents) + " Pitch error drops by 24.5%.\n",
+                encoding="utf-8",
+            )
+            res_mono = audit_en.audit(en_mono, "EN-Robotics")
+            self.assertEqual(find_check(res_mono, "AI Syntactic Tells")["status"], "WARN")
+            self.assertIn("monotonous sentence rhythm", find_check(res_mono, "AI Syntactic Tells")["note"])
+
+            # 2) Nested 4+ '的' modifiers in multiple ZH sentences -> triggers 长定语'的'字连环
+            zh_de = td / "de_chain.md"
+            zh_de.write_text(
+                "# 雪坡动力学控制研究\n\n## 摘要\n仿真将误差降低 24.5%。\n\n"
+                "## 1 引言\n"
+                "针对复杂非结构化冰雪路面上的具有强耦合特性的四足机器人的足端滑动的控制问题开展研究。\n"
+                "基于极端工况下的考虑了法向压实与切向滑移的球形足端的连续介质力学的模型给出约束。\n\n"
+                "## 参考文献\n[1] 作者. 文献[J]. 机器人, 2024.\n",
+                encoding="utf-8",
+            )
+            res_de = audit_zh.audit(zh_de, "ZH-Core")
+            self.assertEqual(find_check(res_de, "中文AI句式与空洞套话")["status"], "WARN")
+            self.assertIn("长定语'的'字连环", find_check(res_de, "中文AI句式与空洞套话")["note"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

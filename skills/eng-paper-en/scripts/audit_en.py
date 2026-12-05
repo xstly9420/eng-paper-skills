@@ -95,6 +95,19 @@ def check_ai_syntactic_tells(raw: str) -> list[str]:
     em_dashes = raw.count("—")
     if em_dashes >= 5 and (em_dashes / k_words) >= 2.5:
         tells.append(f"em-dash overuse ({em_dashes}x / {n_words}w)")
+
+    # Burstiness / sentence-length rhythm check on cleaned prose (skip preamble/tables/refs)
+    prose = re.split(r"(?:^|\n)#*\s*(?:References|REFERENCES)|\\bibliography\{|\\begin\{thebibliography\}", raw, maxsplit=1)[0]
+    prose = re.sub(r"\\documentclass.*?\\begin\{document\}", " ", prose, flags=re.S)
+    prose = re.sub(r"\\begin\{(?:table|tabular|figure|equation|align)\*?\}[\s\S]*?\\end\{(?:table|tabular|figure|equation|align)\*?\}", " ", prose)
+    prose = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?(?:\{[^}]*\})?", " ", prose)
+    sent_lens = [len(re.findall(r"[A-Za-z0-9]+", s)) for s in re.split(r"(?<=[.!?])\s+", prose)]
+    sent_lens = [w for w in sent_lens if 8 <= w <= 45]
+    if len(sent_lens) >= 8:
+        mean_l = sum(sent_lens) / len(sent_lens)
+        std_l = (sum((x - mean_l) ** 2 for x in sent_lens) / len(sent_lens)) ** 0.5
+        if std_l < 3.2 and 15.0 <= mean_l <= 26.0:
+            tells.append(f"monotonous sentence rhythm (std={std_l:.1f}, mean={mean_l:.1f})")
     return tells
 
 
