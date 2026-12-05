@@ -61,6 +61,20 @@ AI_FILLER_ZH_DENSE = re.compile(
     r"(?:值得注意的是|需要指出的是|不难发现|由此可见|综上所述|总而言之|至关重要)"
 )
 
+DEFENSIVE_HEDGE_ZH_PATTERNS = [
+    r"需要说明的是",
+    r"应当指出的是",
+    r"不可否认的是",
+    r"必须承认",
+    r"尽管[^。！？\n]{1,28}(?:取得|获得)[^。！？\n]{1,18}(?:成效|进展|结果)，但仍存在[^。！？\n]{1,22}(?:不足|局限)",
+    r"有待进一步(?:深入)?(?:研究|探索|完善)",
+    r"受(?:各种)?(?:不可控因素|随机干扰|外部环境噪声|复杂环境因素)影响",
+    r"在某种程度上",
+    r"可能在一定程度上",
+    r"视具体情况而定",
+    r"难以完全避免",
+]
+
 
 def check_zh_ai_syntactic_tells(raw: str) -> list[str]:
     """按文档字数密度检测中文稿件中的 AI 骨架套路，避免误伤长篇学位论文常规过渡。"""
@@ -464,6 +478,15 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
 
     ai_tells = check_zh_ai_syntactic_tells(raw)
     add("中文AI句式与空洞套话", "WARN" if ai_tells else "PASS", len(ai_tells), "0 类骨架病", "；".join(ai_tells))
+
+    def_hedges_zh = [m.group(0) for pat in DEFENSIVE_HEDGE_ZH_PATTERNS for m in re.finditer(pat, raw)]
+    add(
+        "AI防御性叠甲语句",
+        "WARN" if def_hedges_zh else "PASS",
+        len(def_hedges_zh),
+        "0 处空洞叠甲",
+        "、".join(sorted(set(def_hedges_zh))[:6]) if def_hedges_zh else "保持直接客观的物理边界表述，无防御性叠甲",
+    )
 
     colloq_zh = [m.group(0) for pat in COLLOQUIAL_ZH_PATTERNS for m in re.finditer(pat, raw)]
     add(

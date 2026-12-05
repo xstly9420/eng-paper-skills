@@ -86,3 +86,18 @@ Do not attempt to fix evidence, tone, rhythm, and LaTeX syntax in one chaotic sw
 2. **Pass 2 (Strip AI Skeletons)**: Delete hollow wrap-ups, transition clusters, `, thereby + -ing` tags, false-contrast binaries (`not only... but also`), and blacklisted buzzwords.
 3. **Pass 3 (Formal Register & Sentence Burstiness)**: Replace casual phrasing using `paper_examples.md`, convert passive placeholder descriptions into active engineering claims, and vary sentence length (mix 10–14-word assertions with 20–30-word explanations).
 4. **Pass 4 (Cross-Ref & Audit Verification)**: Reconcile numbers between Abstract, tables, captions, and text, then run `scripts/audit_en.py`.
+
+---
+
+## 7. Eliminate Defensive AI Hedging Without Dropping Real Boundaries
+
+LLMs routinely pad limitations and anomalies with vague "cover-your-ass" (CYA) disclaimers (*"It should be noted that..."*, *"Although promising, further research is needed..."*, *"due to unavoidable noise"*). Top engineering papers state **exact physical scope limits** instead—never strip real scope qualifiers, but strip empty defensive fog:
+
+| Defensive AI Hedge (Strip / Rewrite) | Why It Hurts Credibility | Concrete Engineering Replacement (Preserve Real Scope) |
+| :--- | :--- | :--- |
+| **1. Defensive lead-ins**: `It should be noted that`, `It is important to note that`, `One should keep in mind that`, `Caution should be exercised when`, `It must be acknowledged that` | Announces that a disclaimer is coming without naming any physical condition; sounds apologetic. | Delete the lead-in and state the governing boundary directly: *"Hardware trials cover flat hard ground and level compacted snow; sloped traversal is evaluated in simulation."* |
+| **2. Boilerplate closer**: `Although the proposed method shows promising results, further research/investigation is needed to address existing limitations.` | Pure template filler copied from generic LLM conclusions; conveys zero technical content. | Name the exact untested regime and missing calibration: *"Parameter identification used published snow priors rather than triaxial tests on the same field snow sample; steep slopes (>15 deg) remain untested on hardware."* |
+| **3. Uncorroborated noise excuse**: `Errors occur due to unavoidable noise / external disturbances / various uncertain factors.` | Blames unverified "noise" instead of reading companion physical channels. | Cite the mechanism and measured bound: *"The 2.4 s roll spike coincides with rear-foot slip exceeding 0.35 and knee torque reaching its 23.7 N·m limit (Fig. 7b–c)."* |
+| **4. Double-hedging stacks**: `may potentially`, `could possibly`, `might possibly`, `to some extent` | Weakens precision with stacked modals or unquantified qualifiers (`to some extent`). | Use a single calibrated modal or measured interval: *"reduces lateral drift by 18%–34% across 0.25–0.38 MPa cone resistance."* |
+
+**Keep Concrete Physical Boundaries**: Statements defining experimental vs. simulation bounds (*"Hardware trials are restricted to level flat snow; sloped runs are simulated"*), fit vs. holdout splits (*"Parameters were frozen on A1/A3/A5 before holdout evaluation on A2/A4/A6"*), and uncalibrated onboard channels (*"Joint-current force estimates serve as internal feedback rather than triaxial ground truth"*) are mandatory scientific rigor—keep them crisp and prominent.

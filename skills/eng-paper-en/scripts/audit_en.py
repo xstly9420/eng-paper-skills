@@ -70,6 +70,19 @@ AI_CLICHES_MILD = [
     r"\bfoster(?:s|ing)?\b",
 ]
 
+DEFENSIVE_HEDGE_EN_PATTERNS = [
+    r"\bit should be noted that\b",
+    r"\bit is important to note that\b",
+    r"\bone should keep in mind that\b",
+    r"\bcaution should be exercised when\b",
+    r"\bit must be acknowledged that\b",
+    r"\b(?:although|while)\b[^.!?\n]{1,65}\b(?:promising|encouraging|effective)\b[^.!?\n]{0,35},\s*(?:further|more|additional)\s+(?:research|investigation|study|studies|work)\s+(?:is|are)\s+(?:needed|required|warranted)\b",
+    r"\bdue to\s+(?:unavoidable|potential|various|uncontrollable)\s+(?:noise|disturbances|uncertainties|factors)\b",
+    r"\b(?:may|might|could)\s+potentially\b",
+    r"\b(?:could|might)\s+possibly\b",
+    r"\bto some extent\b",
+]
+
 
 def check_ai_syntactic_tells(raw: str) -> list[str]:
     """Detect structural LLM writing patterns scaled by document word length."""
@@ -741,6 +754,15 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
 
     ai_tells = check_ai_syntactic_tells(raw)
     add("AI Syntactic Tells", "WARN" if ai_tells else "PASS", len(ai_tells), "0 patterns", "; ".join(ai_tells))
+
+    def_hedges = [m.group(0) for pat in DEFENSIVE_HEDGE_EN_PATTERNS for m in re.finditer(pat, raw, re.I)]
+    add(
+        "Defensive AI Hedging",
+        "WARN" if def_hedges else "PASS",
+        len(def_hedges),
+        "0 CYA hedges",
+        ", ".join(sorted(set(def_hedges))[:6]) if def_hedges else "Concrete physical boundaries stated without CYA hedging",
+    )
 
     colloq_hits = [m.group(0) for pat in COLLOQUIAL_EN_PATTERNS for m in re.finditer(pat, raw, re.I)]
     add(

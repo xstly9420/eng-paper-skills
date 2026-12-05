@@ -983,6 +983,83 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertEqual(find_check(res_de, "中文AI句式与空洞套话")["status"], "WARN")
             self.assertIn("长定语'的'字连环", find_check(res_de, "中文AI句式与空洞套话")["note"])
 
+    def test_28_defensive_hedging_detection_en_zh_zh2en(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+
+            # 1) EN positive vs negative (concrete physical boundary)
+            en_hedged = td / "en_hedged.md"
+            en_hedged.write_text(
+                "# Snow Locomotion Control Study\n\n## Abstract\n"
+                "We formulate a convex MPC lowering tracking RMSE by 24.5%.\n\n"
+                "## 4. Results\n"
+                "It should be noted that tracking residuals rise due to unavoidable noise, and velocity drift may potentially grow. "
+                "Although the method shows promising results, further research is needed.\n",
+                encoding="utf-8",
+            )
+            res_en_bad = audit_en.audit(en_hedged, "EN-Robotics")
+            chk_en_bad = find_check(res_en_bad, "Defensive AI Hedging")
+            self.assertEqual(chk_en_bad["status"], "WARN", msg=res_en_bad)
+            self.assertGreaterEqual(chk_en_bad["value"], 4, msg=chk_en_bad)
+
+            en_bound = td / "en_bound.md"
+            en_bound.write_text(
+                "# Snow Locomotion Control Study\n\n## Abstract\n"
+                "We formulate a convex MPC lowering tracking RMSE by 24.5% in 200 Hz simulation.\n\n"
+                "## 4. Results\n"
+                "Hardware trials are restricted to level flat snow; sloped traversal is evaluated in simulation. "
+                "Tracking RMSE drops by 24.5% across holdout runs.\n",
+                encoding="utf-8",
+            )
+            res_en_ok = audit_en.audit(en_bound, "EN-Robotics")
+            self.assertEqual(find_check(res_en_ok, "Defensive AI Hedging")["status"], "PASS", msg=res_en_ok)
+
+            # 2) ZH positive vs negative (concrete physical boundary)
+            zh_hedged = td / "zh_hedged.md"
+            zh_hedged.write_text(
+                "# 四足机器人雪地接触控制研究\n\n## 摘要\n仿真在 200 Hz 下将横向误差降低 24.5%。\n\n"
+                "关键词：四足机器人；雪地力学；防滑控制；步态\n\n"
+                "## 4 结果分析\n"
+                "需要说明的是，受随机干扰影响，峰值误差上升，具体偏差视具体情况而定。"
+                "尽管所提控制框架取得了一定成效，但仍存在局部不足，有待进一步深入研究。\n\n"
+                "## 参考文献\n[1] 作者. 文献[J]. 机器人, 2024.\n",
+                encoding="utf-8",
+            )
+            res_zh_bad = audit_zh.audit(zh_hedged, "ZH-Core")
+            chk_zh_bad = find_check(res_zh_bad, "AI防御性叠甲语句")
+            self.assertEqual(chk_zh_bad["status"], "WARN", msg=res_zh_bad)
+            self.assertGreaterEqual(chk_zh_bad["value"], 5, msg=chk_zh_bad)
+
+            zh_bound = td / "zh_bound.md"
+            zh_bound.write_text(
+                "# 四足机器人雪地接触控制研究\n\n## 摘要\n仿真在 200 Hz 下将横向误差降低 24.5%。\n\n"
+                "关键词：四足机器人；雪地力学；防滑控制；步态\n\n"
+                "## 4 结果分析\n"
+                "实机测试仅覆盖硬地与水平雪面静站，斜坡工况基于仿真。误差下降 24.5%。\n\n"
+                "## 参考文献\n[1] 作者. 文献[J]. 机器人, 2024.\n",
+                encoding="utf-8",
+            )
+            res_zh_ok = audit_zh.audit(zh_bound, "ZH-Core")
+            self.assertEqual(find_check(res_zh_ok, "AI防御性叠甲语句")["status"], "PASS", msg=res_zh_ok)
+
+            # 3) ZH->EN defensive hedge injection vs clean translation
+            zh_src = td / "zh_src.md"
+            en_tr_hedged = td / "en_tr_hedged.md"
+            en_tr_clean = td / "en_tr_clean.md"
+            zh_src.write_text("# 标题\n实机测试仅覆盖水平雪面静站，仿真将误差降低 24.5%。\n", encoding="utf-8")
+            en_tr_hedged.write_text(
+                "# Title\nIt should be noted that flat snow stance may potentially improve stability to some extent while cuts remain 24.5%.\n",
+                encoding="utf-8",
+            )
+            en_tr_clean.write_text(
+                "# Title\nHardware trials are restricted to level flat snow static stance; simulated runs lower tracking error by 24.5%.\n",
+                encoding="utf-8",
+            )
+            res_pair_bad = audit_zh2en.audit_pair(zh_src, en_tr_hedged)
+            self.assertEqual(find_check(res_pair_bad, "Defensive AI Hedging")["status"], "WARN", msg=res_pair_bad)
+            res_pair_ok = audit_zh2en.audit_pair(zh_src, en_tr_clean)
+            self.assertEqual(find_check(res_pair_ok, "Defensive AI Hedging")["status"], "PASS", msg=res_pair_ok)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

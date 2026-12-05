@@ -31,6 +31,19 @@ CHINGLISH_CALQUES = [
     r"\bconfirm(?:s|ed)?\s+the\s+(?:effectiveness|superiority)\b",
 ]
 
+DEFENSIVE_HEDGE_EN_PATTERNS = [
+    r"\bit should be noted that\b",
+    r"\bit is important to note that\b",
+    r"\bone should keep in mind that\b",
+    r"\bcaution should be exercised when\b",
+    r"\bit must be acknowledged that\b",
+    r"\b(?:although|while)\b[^.!?\n]{1,65}\b(?:promising|encouraging|effective)\b[^.!?\n]{0,35},\s*(?:further|more|additional)\s+(?:research|investigation|study|studies|work)\s+(?:is|are)\s+(?:needed|required|warranted)\b",
+    r"\bdue to\s+(?:unavoidable|potential|various|uncontrollable)\s+(?:noise|disturbances|uncertainties|factors)\b",
+    r"\b(?:may|might|could)\s+potentially\b",
+    r"\b(?:could|might)\s+possibly\b",
+    r"\bto some extent\b",
+]
+
 SCOPE_PAIRS = [
     ("仿真", r"\bsimulat(?:ion|ed|or)\b", "Chinese specifies simulation; verify EN does not imply hardware deployment"),
     ("平雪/水平", r"\b(?:flat|level|horizontal)\b", "Chinese bounds test to flat/level snow; retain flat/level qualifier in EN"),
@@ -206,6 +219,15 @@ def audit_pair(zh_path: Path, en_path: Path) -> dict:
         len(calques) + len(sat_traps),
         "0 calques",
         ", ".join(sorted(set(calques + sat_traps))[:6]),
+    )
+
+    def_hedges = [m.group(0) for pat in DEFENSIVE_HEDGE_EN_PATTERNS for m in re.finditer(pat, en, re.I)]
+    add(
+        "Defensive AI Hedging",
+        "WARN" if def_hedges else "PASS",
+        len(def_hedges),
+        "0 CYA hedges",
+        ", ".join(sorted(set(def_hedges))[:6]) if def_hedges else "No CYA disclaimers injected during translation",
     )
 
     # 6. Figure & citation count parity

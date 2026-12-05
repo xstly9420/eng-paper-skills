@@ -52,3 +52,16 @@ When translating concise Chinese technical prose into English, LLMs routinely in
 **Maintain Formal Academic Register**: Removing LLM inflation (`utilizes`, `thereby ensuring`) never means translating into casual prose (`works well`, `a lot of`, `pretty fast`, `gets better`). Calibrate formal verb selection directly against matched readings in `eng-paper-en/references/paper_examples.md` (`lowers`, `bounds`, `reduces from X to Y`, `coincides with`).
 
 **Minimal-Diff Revision Mode**: When polishing an existing user translation (`.tex`/`.md`), output targeted replacements (`Original -> Revised -> Reason`) preserving all existing LaTeX `\label`, `\cite`, units, and equation symbols untouched.
+
+---
+
+## 5. Defensive Hedging Guard in ZH->EN Translation
+
+Even when the Chinese source states a sharp experimental limit, LLM translators frequently inject defensive padding (*"It should be noted that..."*, *"to some extent"*, *"may potentially"*, *"further investigation is needed"*). Keep real scope qualifiers verbatim while stripping empty CYA disclaimers:
+
+| Chinese Source (Factual Scope) | Over-Hedged LLM Translation (Reject) | Disciplined IEEE / Elsevier Translation |
+| :--- | :--- | :--- |
+| `实机测试仅限水平雪面静站，斜坡来自仿真` | `It should be noted that hardware tests are to some extent limited to flat snow, while further research is needed for slopes.` | `Hardware trials cover static stance on level snow; sloped traversal is evaluated in simulation.` |
+| `该补偿降低了高速工况的横滚偏移` | `This compensation may potentially improve roll behavior to some extent under high speeds.` | `Slip compensation lowers roll deviation by 28.4% at 1.5 m/s (Fig. 5).` |
+| `误差受后足滑移及关节力矩饱和影响` | `Tracking error rises due to unavoidable external disturbances and uncertain factors.` | `Tracking residuals grow when rear-foot slip exceeds 0.35 and knee torque saturates (Fig. 7b–c).` |
+| `目前尚未在同一雪样上开展原位标定` | `One must acknowledge that calibration has limitations, and more work is required in future studies.` | `Snow constitutive parameters use literature priors pending triaxial calibration on field samples.` |
