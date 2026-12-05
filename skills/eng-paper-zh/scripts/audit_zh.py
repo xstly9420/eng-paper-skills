@@ -54,6 +54,33 @@ AI_CLICHES_ZH = [
     r"不是.{1,25}而是",
 ]
 
+AI_FILLER_ZH_PAT = re.compile(
+    r"(?:值得注意的是|需要指出的是|不难发现|由此可见|综上所述|总而言之|奠定了坚实基础|提供了强有力|赋能|抓手|至关重要|举足轻重|全方位|多维度|深度融合)"
+)
+
+
+def check_zh_ai_syntactic_tells(raw: str) -> list[str]:
+    """检测中文稿件中的 AI 骨架套路（虚词、空洞升华、正文重复首先/其次、机械对偶）。"""
+    tells = []
+    fillers = sorted(set(AI_FILLER_ZH_PAT.findall(raw)))
+    if fillers:
+        tells.append("虚词套话: " + "、".join(fillers[:5]))
+    if re.search(r"充分(?:验证|证明|表明)了[^。！？\n]{1,18}(?:有效性|优越性)", raw):
+        tells.append("段末空洞总结('充分验证了…有效性/优越性')")
+    body_no_abs = re.sub(
+        r"(?:^|\n)#*\s*摘\s*要.*?(?=\n\s*(?:#+\s+|\*\*)?(?:关键词|0\s*引言|1\s*引言|第\s*1\s*章|Abstract)|\n\s*#+\s+)",
+        "\n",
+        raw,
+        flags=re.S,
+    )
+    seq_chains = len(re.findall(r"首先[^。！？\n]{4,140}其次", body_no_abs))
+    if seq_chains >= 2:
+        tells.append(f"正文多处复读'首先…其次'({seq_chains}处)")
+    couplets = len(re.findall(r"不仅[^。！？\n]{1,35}而且|一方面[^。！？\n]{1,35}另一方面", raw))
+    if couplets >= 2:
+        tells.append(f"机械对偶('不仅…而且/一方面…另一方面' {couplets}处)")
+    return tells
+
 CODE_LEAK_PATTERNS = [
     r"\bbottom_hit\b",
     r"\bslip_flag\b",
@@ -407,6 +434,9 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
     # 9. AI 套话与禁用句式
     ai_hits = [m.group(0) for pat in AI_CLICHES_ZH for m in re.finditer(pat, raw)]
     add("AI套话与禁用句式", "FAIL" if ai_hits else "PASS", len(ai_hits), "0", "、".join(sorted(set(ai_hits))[:8]))
+
+    ai_tells = check_zh_ai_syntactic_tells(raw)
+    add("中文AI句式与空洞套话", "WARN" if ai_tells else "PASS", len(ai_tells), "0 类骨架病", "；".join(ai_tells))
 
     # 10. 代码枚举词残留
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]

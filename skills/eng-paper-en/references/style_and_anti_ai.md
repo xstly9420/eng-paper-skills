@@ -1,46 +1,63 @@
-# English Academic Prose Standards & Anti-AI Guide
+# English Academic Prose Standards & Anti-AI Guide (`eng-paper-en`)
 
-Apply these rules during Gate 3 drafting and Gate 4 polishing to maintain reviewer-grade precision.
-
----
-
-## 1. Structural & Rhetorical Rules
-
-1. **Open According to the Paragraph's Purpose**
-   - Lead a comparison with its finding when the reader can interpret it immediately. Introduce the layout first when a multi-panel visual needs orientation.
-   - **Good**: `RK-MPC reduces lateral velocity tracking RMSE by 34.2% compared with nominal MPC on wet grass (Fig. 7).`
-   - **Avoid**: `Fig. 7 shows the lateral velocity tracking curves of different controllers.`
-2. **Short, Mechanism-Driven Paragraphs**
-   - Split at a change in question, load case, comparison, or evidence type. Use the number of sentences needed to support the claim.
-3. **Strict Division of Labor: Figures vs. Tables vs. Text**
-   - **Figures**: Trends, transient waveforms, spatial fields, and distributions. Captions must be self-contained (axes, units, test conditions, window, and `mean ± std` or `n`).
-   - **Tables**: Full parameter sets and multi-baseline metrics. Bold the best result per metric and report dispersion.
-   - **Prose**: Anchor only 1–2 representative data points and direct the reader to `Table X`. Never narrate a table cell by cell.
-4. **Zero Developer-Log Narrative**
-   - Present only the final synchronized formulation, calibration pipeline, and validation protocol. Never write debugging narratives ("initially we encountered an instability, so we patched...").
-5. **Cross-Corroborate Anomalies**
-   - When an error spike or failure mode appears, state it directly and corroborate it with an independent signal channel (e.g., slip-ratio surge coinciding with contact-force oscillation) rather than hiding behind vague disclaimers ("some random noise occurred").
-6. **Single-Mention Platform Specs**
-   - State simulator versions, solver settings, CPU/GPU hardware, and sensor sampling rates once in the Experimental/Simulation Setup section (and table footnotes). Repeat a condition where it delimits a claim or is needed to read a figure independently.
+Apply these rules across Gate 3 drafting and Gate 4 polishing so manuscripts read like disciplined IEEE T-RO/RA-L or Elsevier engineering papers rather than LLM-generated summaries.
 
 ---
 
-## 2. Anti-AI Cliché & Vocabulary Blacklist
+## 1. Six Structural AI Tells & How to Eliminate Them
 
-| Flagged AI Cliché / Filler | Replace With Concrete Engineering Prose |
+Even when obvious clichés (`delve`, `groundbreaking`) are removed, LLM drafts still read synthetic when they repeat these six structural templates:
+
+| Structural AI Tell | Why Reviewers Flag It | Mechanical Fix |
+| :--- | :--- | :--- |
+| **1. Trailing `, thereby / thus + V-ing` overload** | Every other sentence ends with `, thereby improving stability`, `, thus achieving...`, turning causes into lazy participial tags. | Replace with a finite verb in the same clause or state the exact physical consequence in the next sentence. |
+| **2. Hollow wrap-up sentences** | Ending paragraphs with *"Overall, these results confirm the effectiveness and superiority of our method."* adds zero information. | Delete completely, or end on the actual operating boundary / trade-off (e.g., travel limit, peak torque). |
+| **3. Rule-of-three (`First, ... Second, ... Finally, ...`) across body paragraphs** | Chaining multiple body paragraphs with numbered signposts mimics summary essays. | Connect paragraphs through shared variables, unresolved questions, or contrast transitions (`However,`, `When slope exceeds 10 deg,`). |
+| **4. False-contrast cadence (`not only A, but also B` / `not merely A, but rather B`)** | Staged rhetorical binaries inflate simple mechanisms into dramatic turns. | State the technical fact directly without binary contrast theater. |
+| **5. Monotonous sentence rhythm & `—` em-dash chains** | Five consecutive 20-word sentences or repeated `—...—` parenthetical asides feel algorithmic. | Alternate crisp 9–12-word claim openers with 22–28-word mechanistic sentences carrying exact numbers and units. |
+| **6. Hedge & adverb padding** | Stacking `effectively`, `significantly`, `somewhat`, `promising`, `seamlessly`, `it is worth noting that` blurs quantitative rigor. | Strip the adverb and write the measured delta, denominator, or validity window. |
+
+---
+
+## 2. Expanded Anti-AI Lexical Blacklist (25+ Replacements)
+
+| Flagged AI Word / Phrase | Direct Engineering Replacement |
 | :--- | :--- |
 | `delve into`, `shed light on`, `pave the way for` | `investigate`, `quantify`, `formulate`, `enable` |
-| `groundbreaking`, `revolutionary`, `game-changing` | Exact quantitative gain (e.g., `28% lower RMSE`) |
-| `it is worth noting that`, `notably`, `importantly` | Delete the throat-clearing phrase; start with the subject |
-| `a plethora of`, `myriad of`, `multifaceted` | `several`, `three primary`, or enumerate explicitly |
-| `seamless`, `holistic`, `synergy`, `leveraging` | `coupled`, `integrated`, `using`, `via` |
-| `In recent years, X has attracted significant attention...` | Open directly with the physical bottleneck or deployment constraint |
+| `groundbreaking`, `revolutionary`, `game-changing`, `remarkable` | Exact quantitative gain (`34.2% lower RMSE`, `2.1 ms solve time`) |
+| `utilize`, `leverage`, `employ` (as pompous synonyms for `use`) | `use`, `apply`, `solve via` |
+| `facilitate`, `foster`, `empower` | `enable`, `allow`, `maintain`, `produce` |
+| `paramount`, `pivotal`, `indispensable`, `crucial role` | `primary`, `limiting`, `governing` (name the physical role) |
+| `realm`, `landscape`, `paradigm`, `tapestry` | `domain`, `regime`, `class of controllers`, `formulation` |
+| `intricate`, `multifaceted`, `comprehensive`, `holistic` | `coupled`, `nonlinear`, `full-order`, or list the exact factors |
+| `tailored`, `meticulously`, `seamlessly`, `robustly` | `calibrated for`, `constrained to`, `coupled`, or delete |
+| `it is worth noting that`, `notably`, `importantly` | Delete opener; begin directly with the physical subject |
+| `a plethora of`, `a myriad of`, `various` | `several`, exact count (`four`), or enumerate |
+| `Moreover, ... Furthermore, ... Additionally, ...` clusters | Max 1 additive transition per subsection; use causal links instead |
+| `In recent years, X has attracted significant attention...` | Open directly with the physical bottleneck or deployment failure mode |
 
 ---
 
-## 3. Code-Identifier & Terminology Hygiene
+## 3. Worked De-AI Rewrites (Before -> Diagnosis -> After)
 
-- **Ban Code Artifacts**: Never leak raw variable names, enum tags, or informal shorthand such as `bottom_hit`, `slip_flag`, `max_excess`, `diff`, `lab`, `sim_v7`, or `data_raw`. Translate every term into formal mechanics/control vocabulary (e.g., `end-stop impact`, `maximum overshoot`, `tracking residual`).
-- **Prevent Domain Term Conflation**:
-  - Use `compaction ratio`, `relative density`, or `porosity` for dry snow compression—never `saturation` (reserved for liquid water content).
-  - Use `holdout validation` or `unseen test conditions` rather than stacked modifiers (`brand-new unseen blind test`).
+### Case A: Abstract
+- **AI-Styled**: *"Legged robots have attracted considerable attention in recent years. However, snowy terrain poses multifaceted challenges, thereby degrading stability. To bridge this gap, we leverage a holistic MPC framework utilizing viscoplastic modeling, effectively reducing slip. Overall, extensive experiments confirm the superiority of our tailored approach."*
+- **Diagnosis**: Generic throat-clearing (`attracted attention`), filler adjective (`multifaceted`, `holistic`, `tailored`), lazy participle (`, thereby degrading`), empty adverb (`effectively`), hollow closer (`confirm the superiority`).
+- **De-AI Engineered**: *"Compact snow yields under spherical robot feet, causing unmodeled sinkage and lateral slip that destabilize rigid-contact quadruped planners. We embed a viscoplastic pressure-sinkage and anisotropic shear law directly into a convex whole-body MPC running at 200 Hz. Across 15 deg holdout snow slopes in simulation, the controller lowers lateral velocity tracking RMSE by 34.2% relative to nominal rigid MPC while hardware tests confirm static load sharing on level compacted snow."*
+
+### Case B: Results Opening & Anomaly Reporting
+- **AI-Styled**: *"Fig. 7 vividly illustrates the trajectory tracking curves under different methods. Notably, our method utilizes slip compensation to seamlessly outperform baselines, while a slight error fluctuation occurs due to random noise."*
+- **Diagnosis**: `Fig. X illustrates` passive legend echo, empty `vividly`/`Notably`/`utilizes`/`seamlessly`, vague excuse (`due to random noise`).
+- **De-AI Engineered**: *"Slip-rate compensation cuts lateral velocity RMSE from 0.24 m/s to 0.16 m/s on the 12 deg holdout slope (Fig. 7a). A transient roll spike at t = 2.4 s coincides with rear-foot slip exceeding 0.35 and instantaneous actuator torque saturation (Fig. 7b–c)."*
+
+---
+
+## 4. Code-Identifier Hygiene & Final 4-Step De-AI Pass
+
+- **Never leak code tokens or lab shorthand**: Translate `bottom_hit`, `slip_flag`, `max_excess`, `diff`, `sim_v7`, `data_raw` into `end-stop impact`, `slip state`, `peak overshoot`, `tracking residual`.
+- **Prevent domain conflation**: Never write `snow saturation` for dry snow compaction density; use `compaction ratio` or `relative density`. Never write `brand-new unseen blind test`; use `holdout validation`.
+- **4-Step De-AI Final Pass**:
+  1. **Cut hollow openers & closers**: Delete every `In recent years...`, `Notably,`, and `Overall, these results demonstrate the effectiveness...`.
+  2. **Audit participle chains & transitions**: Keep `, thereby ...ing` to <=1 across the entire section and avoid back-to-back `Moreover`/`Furthermore`.
+  3. **Verify subject ownership**: Confirm every sentence starts with a concrete physical object, estimator, specimen, or metric rather than `It is observed that` or `This confirms`.
+  4. **Vary sentence length**: Mix short assertion sentences (10–14 words) with dense mechanistic derivations (20–30 words).

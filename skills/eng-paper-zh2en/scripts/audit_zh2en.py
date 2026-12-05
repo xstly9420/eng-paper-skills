@@ -23,6 +23,12 @@ CHINGLISH_CALQUES = [
     r"\bdelve into\b",
     r"\bgroundbreaking\b",
     r"\brevolutionary\b",
+    r"\bthereby\s+[a-z]{3,}ing\b",
+    r"\butilize[sd]?\b",
+    r"\bfacilitate[sd]?\b",
+    r"\bleverag(?:e|es|ing)\b",
+    r"\beffectively\s+(?:mitigate|address|improve|enhance|reduce)[sd]?\b",
+    r"\bconfirm(?:s|ed)?\s+the\s+(?:effectiveness|superiority)\b",
 ]
 
 SCOPE_PAIRS = [

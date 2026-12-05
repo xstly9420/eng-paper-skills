@@ -840,6 +840,62 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertIn("media/image1.png", rels_xml)
             self.assertIn('Extension="png"', ct_xml)
 
+    def test_24_anti_ai_syntactic_tells_en_zh_zh2en(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            # 1) EN structural AI tells without hard clichés
+            en_ai = td / "en_ai.md"
+            en_ai.write_text(
+                "# Slip Control on Compacted Snow\n\n## Abstract\n"
+                "We utilize a tailored formulation, thereby reducing slip across 15 deg runs by 24.5%.\n\n"
+                "## 1. Introduction\nNotably, prior planners ignore sinkage, thereby causing drift. "
+                "Moreover, rigid assumptions fail. Furthermore, tests remain limited. "
+                "This method is not only compact, but also fast. It is not merely reactive, but rather predictive.\n\n"
+                "## 4. Results\nTracking RMSE drops by 24.5% on 15 deg runs. "
+                "Overall, these results clearly confirm the effectiveness and superiority of our method.\n",
+                encoding="utf-8",
+            )
+            res_en = audit_en.audit(en_ai, "EN-Robotics")
+            self.assertEqual(find_check(res_en, "Mild Stylistic Filler")["status"], "WARN")
+            self.assertEqual(find_check(res_en, "AI Syntactic Tells")["status"], "WARN")
+            en_tells = find_check(res_en, "AI Syntactic Tells")["note"]
+            self.assertIn("thereby/thus", en_tells)
+            self.assertIn("hollow effectiveness", en_tells)
+
+            # 2) ZH structural AI tells (fillers, repeated First/Second in body, mechanical couplets, hollow wrap-up)
+            zh_ai = td / "zh_ai.md"
+            zh_ai.write_text(
+                "# 四足机器人控制方法研究\n\n## 摘要\n"
+                "针对打滑问题，首先建立模型，其次优化控制，使误差降低 24.5%。\n\n"
+                "关键词：四足机器人；雪地力学；控制；滑移\n\n"
+                "## 1 建模与设计\n"
+                "首先，构建坐标系并推导公式；其次，代入步长计算。值得注意的是，该模块赋能实时求解。\n"
+                "首先，设置权重矩阵；其次，引入约束。本研究不仅降低了超调，而且提升了平稳性；一方面减少能耗，另一方面简化结构。\n\n"
+                "## 4 结果分析\n"
+                "误差降低 24.5%，充分验证了所提方法的有效性与优越性，为后续研究奠定了坚实基础。\n\n"
+                "## 参考文献\n[1] 作者. 题名[J]. 机器人, 2024, 46(1): 1-5.\n",
+                encoding="utf-8",
+            )
+            res_zh = audit_zh.audit(zh_ai, "ZH-Core")
+            self.assertEqual(find_check(res_zh, "中文AI句式与空洞套话")["status"], "WARN")
+            zh_tells = find_check(res_zh, "中文AI句式与空洞套话")["note"]
+            self.assertIn("虚词套话", zh_tells)
+            self.assertIn("段末空洞总结", zh_tells)
+            self.assertIn("首先…其次", zh_tells)
+            self.assertIn("机械对偶", zh_tells)
+
+            # 3) ZH->EN translation AI padding check
+            zh_src = td / "zh_src.md"
+            en_tr_ai = td / "en_tr_ai.md"
+            zh_src.write_text("# 标题\n仿真在 200 Hz 下将误差降低 24.5%。\n", encoding="utf-8")
+            en_tr_ai.write_text(
+                "# Title\nSimulated tests utilize a solver at 200 Hz, effectively reducing error by 24.5%, "
+                "thereby ensuring superior tracking and confirming the effectiveness of our design.\n",
+                encoding="utf-8",
+            )
+            res_pair = audit_zh2en.audit_pair(zh_src, en_tr_ai)
+            self.assertEqual(find_check(res_pair, "Chinglish Calques & Traps")["status"], "WARN")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

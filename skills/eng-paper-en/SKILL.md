@@ -29,6 +29,7 @@ For a section, caption, rewrite, or R1 reply, work directly on the supplied mate
 - In methods, give the physical role and signal path, then the assumptions, sign conventions, units, and equations that the reader needs. Tie new symbols to an observable quantity or controller interface.
 - Label fitted versus held-out conditions and simulation versus hardware. Distinguish numerical agreement, controller performance, and physical validation. Never invent metrics, citations, author declarations, or missing panels. Use `[DATA-PENDING]` or `[VERIFY]` for unresolved content in a draft.
 - In a LaTeX revision, preserve the project's class, package choices, labels and citation keys. If given plain evidence and asked to write LaTeX, supply source using semantic references, units, and valid notation. Check in the actual parent document when available.
+- **Zero AI Tone**: Strip LLM fillers (`utilize`, `facilitate`, `paramount`, `notably`, `leverage`), trailing `, thereby + V-ing` chains, hollow wrap-up claims (`Overall, these results confirm the effectiveness...`), and uniform sentence rhythm using the [style and anti-AI guide](references/style_and_anti_ai.md).
 
 ## Scaffold and verify
 

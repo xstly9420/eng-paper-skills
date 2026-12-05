@@ -35,3 +35,16 @@ Concrete before/after transformations correcting direct Chinese calques across t
 - **Scope Qualifier Preservation (`仅限 / 仿真 / 未标定`)**:
   - *Overclaimed translation (WRONG)*: `Physical experiments prove that the proposed controller handles steep snow slopes and accurately measures 3D foot reaction forces.`
   - *Faithful translation (RIGHT)*: `Sloped locomotion is evaluated in simulation using literature-informed snow priors, while physical trials are bounded to flat hard-ground baselines and brief level-snow static stance; onboard joint-current force estimates remain uncalibrated internal signals rather than triaxial ground truth.`
+
+---
+
+## 4. Anti-AI Translation Guard (Stop LLM Prose Inflation)
+
+When translating concise Chinese technical prose into English, LLMs routinely inject synthetic padding absent from the original Chinese. Strip these translation-time habits immediately:
+
+| Chinese Source | Over-Padded LLM Translation (Reject) | Natural IEEE / Elsevier English |
+| :--- | :--- | :--- |
+| `采用……方法降低误差 24.5%` | `By utilizing the proposed approach, tracking error is effectively mitigated by 24.5%, thereby facilitating superior stability.` | `The proposed formulation lowers tracking error by 24.5%.` |
+| `在 200 Hz 下实时求解` | `To ensure seamless operation, it leverages a tailored solver executing at 200 Hz.` | `The convex QP runs at 200 Hz.` |
+| `验证了模型的准确性` | `Overall, extensive results robustly confirm the effectiveness and superiority of the proposed model.` | `Holdout residuals remain within 0.14 m/s across all test slopes.` |
+| `不仅减小了超调，而且缩短了调节时间` | `This not only reduces overshoot, but also facilitates faster settling time.` | `The controller cuts overshoot by 18% and shortens settling time by 0.25 s (Table II).` |

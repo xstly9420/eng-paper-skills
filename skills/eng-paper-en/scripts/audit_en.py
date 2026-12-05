@@ -59,7 +59,39 @@ AI_CLICHES_MILD = [
     r"\bsynergy\b",
     r"\bunderscores?\b",
     r"\bcrucial role\b",
+    r"\butilize[sd]?\b",
+    r"\bfacilitate[sd]?\b",
+    r"\bparamount\b",
+    r"\bpivotal\b",
+    r"\bintricate\b",
+    r"\brealm\b",
+    r"\bleverag(?:e|es|ing)\b",
+    r"\btailored\b",
+    r"\bfoster(?:s|ing)?\b",
 ]
+
+
+def check_ai_syntactic_tells(raw: str) -> list[str]:
+    """Detect structural LLM writing patterns beyond individual buzzwords."""
+    tells = []
+    trail = len(re.findall(r",\s*(?:thereby|thus|hence)\s+[a-z]{3,}ing\b", raw, re.I))
+    if trail >= 2:
+        tells.append(f"trailing ', thereby/thus + -ing' ({trail}x)")
+    if re.search(
+        r"\b(?:overall|in summary|in conclusion),?\s+(?:these|the)\s+(?:results|findings|experiments)\s+(?:clearly\s+)?(?:confirm|demonstrate|validate|verify|prove)\s+the\s+(?:effectiveness|efficacy|superiority|robustness)\b",
+        raw,
+        re.I,
+    ):
+        tells.append("hollow effectiveness/superiority wrap-up")
+    openers = len(re.findall(r"(?:^|[.!?]\s+)(?:Moreover|Furthermore|Additionally|Notably|Importantly),", raw))
+    if openers >= 3:
+        tells.append(f"clustered transition openers ({openers}x)")
+    fc = len(re.findall(r"\bnot\s+(?:only|merely|just)\b[^.!?\n]{1,70}\bbut\s+(?:also|rather)\b", raw, re.I))
+    if fc >= 2:
+        tells.append(f"false-contrast cadence ({fc}x)")
+    if raw.count("—") >= 5:
+        tells.append(f"em-dash overuse ({raw.count('—')}x)")
+    return tells
 
 CODE_LEAK_PATTERNS = [
     r"\bbottom_hit\b",
@@ -678,6 +710,9 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
 
     mild_ai = [m.group(0) for pat in AI_CLICHES_MILD for m in re.finditer(pat, raw, re.I)]
     add("Mild Stylistic Filler", "WARN" if mild_ai else "PASS", len(mild_ai), "0", ", ".join(sorted(set(mild_ai))[:8]))
+
+    ai_tells = check_ai_syntactic_tells(raw)
+    add("AI Syntactic Tells", "WARN" if ai_tells else "PASS", len(ai_tells), "0 patterns", "; ".join(ai_tells))
 
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("Code Enum / Slang Leak", "FAIL" if code_hits else "PASS", len(code_hits), "0", ", ".join(sorted(set(code_hits))[:8]))
