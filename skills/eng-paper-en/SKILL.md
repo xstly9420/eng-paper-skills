@@ -14,7 +14,8 @@ Follow the requested task and the target venue's current author instructions. Ke
 | Outline or draft a paper or a single section | [Section guide](references/section_formulas.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
 | Improve English, paragraph flow, or a Results/Discussion passage | [Paragraph and language guide](references/paragraph_and_evidence.md), [style guide](references/style_and_anti_ai.md) |
 | Explain a diagram, curve, table, or equation, or write its caption | [Figures, tables and equations](references/figures_tables_equations.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
-| Draft or revise English LaTeX, or choose a venue template | [LaTeX workflow](references/latex_workflow.md), [venue profiles](references/venue_profiles.md) |
+| Draft or revise English LaTeX, or choose a venue template | [LaTeX workflow](references/latex_workflow.md), [venue profiles](references/venue_profiles.md) (see also `eng-paper-formats` for multi-publisher & blind checks) |
+| Translate a Chinese draft or abstract into English | Route to companion skill `eng-paper-zh2en` for clause restructuring and bilingual parity checks |
 | Review a draft or write a point-by-point response | [Reviewer checklist and R1 protocol](references/reviewer_checklist.md), [second-pass review](references/paragraph_and_evidence.md#second-pass-review) |
 | Calibrate writing against papers from related work | [Annotated examples by domain](references/paper_examples.md), then compare close passages and one paper with a different evidence design |
 

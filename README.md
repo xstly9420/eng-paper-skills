@@ -1,13 +1,14 @@
 # Engineering Paper Writing Skills (eng-paper-skills)
 
-English and Chinese Agent Skills for legged and wheeled-legged robots, dynamics and control, active suspension, snow mechanics, and deformable terrain. Use them for a single paragraph, a figure or table explanation, a manuscript outline, a LaTeX draft, or a point-by-point revision.
+English and Chinese Agent Skills organized around four workflows for legged and wheeled-legged robots, dynamics and control, active suspension, snow mechanics, and deformable terrain: **Chinese writing (`eng-paper-zh`)**, **English writing (`eng-paper-en`)**, **ZH-to-EN academic translation (`eng-paper-zh2en`)**, and **universal journal/thesis formatting (`eng-paper-formats`)**. Use them for a single paragraph, bilingual translation, format anonymization, a manuscript outline, a LaTeX/Word draft, or a point-by-point revision.
 
-| Task | English | 中文 |
+| Pillar / Task | Skill Entry | Key Guides & Scripts |
 | --- | --- | --- |
-| Start here | [eng-paper-en](skills/eng-paper-en/SKILL.md) | [eng-paper-zh](skills/eng-paper-zh/SKILL.md) |
-| Paragraphs, language and figure interpretation | [Technical writing examples](skills/eng-paper-en/references/paragraph_and_evidence.md) | [段落、图文与证据实例](skills/eng-paper-zh/references/paragraph_and_evidence.md) |
-| Annotated readings with source and scope | [English paper readings](skills/eng-paper-en/references/paper_examples.md) · [Further readings](skills/eng-paper-en/references/paper_examples_extended.md) · [Abstract readings](skills/eng-paper-en/references/abstract_readings.md) | [中文论文阅读实例](skills/eng-paper-zh/references/paper_examples.md) · [中文补读](skills/eng-paper-zh/references/paper_examples_extended.md) · [摘要与专题阅读](skills/eng-paper-zh/references/abstract_readings.md) |
-| Draft and deliver | [LaTeX workflow and compilable example](skills/eng-paper-en/references/latex_workflow.md) | [图表、公式与排版](skills/eng-paper-zh/references/figures_tables_equations.md) |
+| **英文论文撰写** (English writing) | [eng-paper-en](skills/eng-paper-en/SKILL.md) | [Paragraphs & evidence](skills/eng-paper-en/references/paragraph_and_evidence.md) · [LaTeX workflow](skills/eng-paper-en/references/latex_workflow.md) · `scaffold_en.py` / `audit_en.py` |
+| **中文论文撰写** (Chinese writing) | [eng-paper-zh](skills/eng-paper-zh/SKILL.md) | [段落与证据写法](skills/eng-paper-zh/references/paragraph_and_evidence.md) · [图表与公式](skills/eng-paper-zh/references/figures_tables_equations.md) · `scaffold_zh.py` / `md_to_zh_docx.py` / `audit_zh.py` |
+| **中文翻译成英文** (ZH -> EN translation) | [eng-paper-zh2en](skills/eng-paper-zh2en/SKILL.md) | [Translation principles](skills/eng-paper-zh2en/references/translation_principles.md) · [Domain glossary](skills/eng-paper-zh2en/references/domain_glossary_zh2en.md) · [Bilingual readings](skills/eng-paper-zh2en/references/bilingual_readings.md) · `audit_zh2en.py` |
+| **期刊通用格式** (Publisher formats) | [eng-paper-formats](skills/eng-paper-formats/SKILL.md) | [Publisher matrix](skills/eng-paper-formats/references/publisher_matrix.md) · [IEEE guide](skills/eng-paper-formats/references/ieee_guide.md) · [Elsevier/Copernicus/Springer/MDPI](skills/eng-paper-formats/references/elsevier_copernicus_springer_mdpi.md) · `check_format.py` |
+| Annotated readings (208 distinct works) | EN (`n=102`) · ZH (`n=106`) | [EN readings](skills/eng-paper-en/references/paper_examples.md) · [EN extended](skills/eng-paper-en/references/paper_examples_extended.md) · [EN abstracts](skills/eng-paper-en/references/abstract_readings.md) / [ZH 实例](skills/eng-paper-zh/references/paper_examples.md) · [ZH 补读](skills/eng-paper-zh/references/paper_examples_extended.md) · [ZH 摘要专题](skills/eng-paper-zh/references/abstract_readings.md) |
 
 ## Evidence and venue
 
@@ -21,7 +22,7 @@ The skills distinguish simulation from physical tests, calibration from held-out
 npx skills add xstly9420/eng-paper-skills
 ~~~
 
-For manual installation, copy the individual directories `skills/eng-paper-en` and `skills/eng-paper-zh` into the skill directory your client scans. This is commonly `~/.agents/skills/` for Codex and `~/.claude/skills/` for Claude Code. From a local checkout, use `npx skills add . --list` to preview discovery. Script commands below assume your current directory is the repository root. From an installed skill, use the installed path to its script.
+For manual installation, copy the individual directories (`skills/eng-paper-en`, `skills/eng-paper-zh`, `skills/eng-paper-zh2en`, and `skills/eng-paper-formats`) into the skill directory your client scans. This is commonly `~/.agents/skills/` for Codex and `~/.claude/skills/` for Claude Code. From a local checkout, use `npx skills add . --list` to preview discovery. Script commands below assume your current directory is the repository root. From an installed skill, use the installed path to its script.
 
 ## English LaTeX
 
@@ -54,6 +55,17 @@ python skills/eng-paper-zh/scripts/md_to_zh_docx.py draft.md manuscript.docx
 中文转换脚本提供基础 Word 排版草稿，支持三线表、上角标引用、简单公式上下标和页码。Markdown 图片写成占位，复杂公式需要另行转换。交付前在 Word 复核。
 
 Both scaffolds check all output paths before writing. `--force` permits replacing generated files. Use a new directory when the project contains material you want to preserve.
+
+## Bilingual ZH->EN Audit & Publisher Format Pre-Flight
+
+~~~bash
+# Audit ZH source vs. EN translation (numbers, units, scope qualifiers, run-ons, calques)
+python skills/eng-paper-zh2en/scripts/audit_zh2en.py source_zh.md translated_en.md
+
+# Check venue format & double-blind anonymization (ieee-ral, ieee-tro, elsevier, copernicus, springer, mdpi, zh-tier1, zh-thesis)
+python skills/eng-paper-formats/scripts/check_format.py main.tex --venue elsevier
+python skills/eng-paper-formats/scripts/check_format.py main.tex --venue ieee-ral --blind
+~~~
 
 ## Verification
 

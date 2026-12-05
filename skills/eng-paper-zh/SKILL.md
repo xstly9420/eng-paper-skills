@@ -16,6 +16,8 @@ description: 撰写、润色和审查四足与轮腿机器人、控制与动力�
 | 解读示意图、波形、对比表或写图题 | [图表与公式](references/figures_tables_equations.md)、[段落与证据写法](references/paragraph_and_evidence.md) |
 | 投稿前审查或逐条回复审稿人 | [外审自查与修回](references/reviewer_checklist.md)、[交付前复核](references/paragraph_and_evidence.md#交付前复核) |
 | 学习同类中文论文的表达方式 | [按领域分类的论文和图节](references/paper_examples.md)，对比同类写法与不同证据组织方式 |
+| 将中文论文/摘要结构化翻译为英文 | 调用配套技能 `eng-paper-zh2en`（句法拆解、术语避坑与中英数值一致性核查） |
+| 核对多刊物通用格式或双盲脱敏 | 调用配套技能 `eng-paper-formats`（IEEE / Elsevier / MDPI / 中文一级学报与学位论文格式预检） |
 
 用户只给一段、一个图或一条审稿意见时，直接完成该项。写完整稿件时先确定目标、材料和证据边界，再列章节论证顺序并建立[论点与证据账本](templates/claim_evidence_matrix_zh.md)。涉及建模、控制、标定与实测时参考[专业边界](references/domain_guardrails.md)。
 

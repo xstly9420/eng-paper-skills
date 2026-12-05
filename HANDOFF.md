@@ -46,3 +46,9 @@
 - 新增 65 篇英文、71 篇中文写法笔记，按独立论文计数后，英文 102 篇、中文 106 篇。每个新增条目记录来源、实际阅读范围与具体写法。新增以可访问摘要为主，包含少量正文与图表定位。
 - 两套技能从原案例页进入专题目录，README 同步双语入口和篇数。原 72 条阅读案例和既有标杆统计仍可查阅。本轮无删除。
 - 核对三份阅读文件内的规范化题名、来源链接、表格列数和入口，确认英文、中文各超过 100 篇。18 项单元测试和两套技能清单验证通过。使用案例数和证据范围按阅读目录维护。将来引用具体实验前继续按源论文核查正文和图表。
+
+## 2026-12-05 四功能拆分（中译英 + 期刊通用格式独立成章）
+
+- 围绕“中文论文撰写、英文论文撰写、中文翻译成英文、期刊通用格式”四大模块新增两套独立技能：`skills/eng-paper-zh2en`（`translation_principles.md`、`domain_glossary_zh2en.md`、`bilingual_readings.md`、`chinglish_rewrites.md` 及 `scripts/audit_zh2en.py`）与 `skills/eng-paper-formats`（`publisher_matrix.md`、`ieee_guide.md`、`elsevier_copernicus_springer_mdpi.md`、`zh_journal_and_thesis_format.md` 及 `scripts/check_format.py`）。
+- 实证依据：提取 9 篇中文核心/学位论文真实双语对照摘要（揭示一级学报中译英 1.5–3 倍拆句、约 0.57–0.61 英文词/汉字比例规律），结合 27 份真实 `.tex` 源码工程统计（`IEEEtran.bst`、CTAN/RAS `ieeeconf`、`booktabs` 与 `IEEEkeywords` 分布）。
+- `eng-paper-en` 与 `eng-paper-zh` 主入口、`README.md` 与 `tests/test_auditors.py` 已补齐跨技能导航、格式预检、双盲脱敏与双语数值/边界核查用例，并将 4 套技能同步镜像至全局技能目录（不提前跳发 Release tag）。

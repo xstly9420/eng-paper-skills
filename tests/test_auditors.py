@@ -27,6 +27,8 @@ from xml.sax.saxutils import escape
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EN_SKILL = REPO_ROOT / "skills" / "eng-paper-en"
 ZH_SKILL = REPO_ROOT / "skills" / "eng-paper-zh"
+ZH2EN_SKILL = REPO_ROOT / "skills" / "eng-paper-zh2en"
+FORMATS_SKILL = REPO_ROOT / "skills" / "eng-paper-formats"
 
 
 def load_module(name: str, path: Path):
@@ -41,6 +43,8 @@ audit_zh = load_module("audit_zh", ZH_SKILL / "scripts" / "audit_zh.py")
 md_to_docx = load_module("md_to_zh_docx", ZH_SKILL / "scripts" / "md_to_zh_docx.py")
 scaffold_en = load_module("scaffold_en", EN_SKILL / "scripts" / "scaffold_en.py")
 scaffold_zh = load_module("scaffold_zh", ZH_SKILL / "scripts" / "scaffold_zh.py")
+audit_zh2en = load_module("audit_zh2en", ZH2EN_SKILL / "scripts" / "audit_zh2en.py")
+check_format = load_module("check_format", FORMATS_SKILL / "scripts" / "check_format.py")
 
 
 def build_minimal_docx(out_path: Path, paragraphs: list[str]) -> None:
@@ -226,10 +230,21 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertEqual(find_check(res, "未清理占位符")["status"], "FAIL")
 
     def test_05_skill_integrity_and_privacy(self):
-        for skill_dir, expected_name in [(EN_SKILL, "eng-paper-en"), (ZH_SKILL, "eng-paper-zh")]:
+        for skill_dir, expected_name in [
+            (EN_SKILL, "eng-paper-en"),
+            (ZH_SKILL, "eng-paper-zh"),
+            (ZH2EN_SKILL, "eng-paper-zh2en"),
+            (FORMATS_SKILL, "eng-paper-formats"),
+        ]:
             skill_md = skill_dir / "SKILL.md"
-            self.assertTrue(skill_md.exists())
+            self.assertTrue(skill_md.exists(), msg=f"Missing {skill_md}")
             txt = skill_md.read_text(encoding="utf-8")
+            self.assertLess(len(txt.splitlines()), 155, msg=f"{expected_name}/SKILL.md >= 155 lines")
+            self.assertIn(f"name: {expected_name}", txt)
+            for rel in set(re.findall(r"`((?:references|templates|scripts)/[A-Za-z0-9_.\-]+)`", txt)):
+                self.assertTrue((skill_dir / rel).exists(), msg=f"Broken skill ref: {skill_dir / rel}")
+            for rel in set(re.findall(r"\(((?:references|templates|scripts)/[A-Za-z0-9_.\-]+)(?:#[^)]+)?\)", txt)):
+                self.assertTrue((skill_dir / rel).exists(), msg=f"Broken md link: {skill_dir / rel}")
             lines = txt.splitlines()
             self.assertLess(len(lines), 160, msg=f"{skill_md} too long: {len(lines)} lines")
             self.assertIn(f"name: {expected_name}", txt)
@@ -673,6 +688,83 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertIn("Δ", doc_xml)
             self.assertIn('<w:vertAlign w:val="subscript"/>', doc_xml)
             self.assertIn("[插图占位：压实雪面测试示意图]", doc_xml)
+
+    def test_19_zh2en_bilingual_pair_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            zh_p = td / "src_zh.md"
+            en_good = td / "good_en.md"
+            en_bad = td / "bad_en.md"
+            zh_p.write_text(
+                "# 四足机器人雪地接触控制\n"
+                "在 200 Hz 下，仿真表明横向跟踪误差降低了 34.2%；实机试验仅限平雪静态支撑，机载估算未标定（图 1）。\n",
+                encoding="utf-8",
+            )
+            en_good.write_text(
+                "# Quadruped Snow Contact Control\n"
+                "Simulated trials at 200 Hz cut lateral tracking RMSE by 34.2% (Fig. 1). "
+                "Hardware tests remain restricted to flat-snow static stance with uncalibrated onboard force estimates.\n",
+                encoding="utf-8",
+            )
+            res_good = audit_zh2en.audit_pair(zh_p, en_good)
+            self.assertEqual(res_good["fail"], 0, msg=res_good)
+            self.assertEqual(res_good["warn"], 0, msg=res_good)
+
+            en_bad.write_text(
+                "# Research on Robot Control Based on Contact\n"
+                "With the rapid development of robotics, hardware tests verify snow saturation drops error by 30%.\n",
+                encoding="utf-8",
+            )
+            res_bad = audit_zh2en.audit_pair(zh_p, en_bad)
+            self.assertGreaterEqual(res_bad["fail"], 2, msg=res_bad)
+            self.assertEqual(find_check(res_bad, "Numeric & Unit Preservation")["status"], "FAIL")
+            self.assertEqual(find_check(res_bad, "Scope Qualifier Fidelity")["status"], "FAIL")
+            self.assertEqual(find_check(res_bad, "Chinglish Calques & Traps")["status"], "WARN")
+
+    def test_20_formats_preflight_and_blind_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            els = td / "els.tex"
+            els.write_text(
+                "\\documentclass[preprint,12pt,authoryear]{elsarticle}\n"
+                "\\begin{document}\n"
+                "\\begin{highlights}\n"
+                "\\item Bounding slip on compacted snow improves pitch stability.\n"
+                "\\item Parameter calibration stays separated from holdout trials.\n"
+                "\\item Validated up to 15 deg slopes in simulation.\n"
+                "\\end{highlights}\n"
+                "\\section*{CRediT authorship contribution statement} Author roles.\n"
+                "\\section*{Declaration of competing interest} None.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_els = check_format.check_format(els, venue="elsevier")
+            self.assertEqual(res_els["fail"], 0, msg=res_els)
+            self.assertEqual(res_els["warn"], 0, msg=res_els)
+
+            ral_leak = td / "ral_blind.tex"
+            ral_leak.write_text(
+                "\\documentclass[letterpaper,10pt,conference]{ieeeconf}\n"
+                "\\usepackage{subfigure}\n\\usepackage{subcaption}\n"
+                "\\author{Jane Doe}\n"
+                "\\begin{document}\nCode: https://github.com/myorg/myrepo\n"
+                "\\begin{tabular}{|l|c|}a&b\\end{tabular}\n\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_ral = check_format.check_format(ral_leak, venue="ieee-ral", blind=True)
+            self.assertEqual(find_check(res_ral, "Subfigure Package Clash")["status"], "FAIL")
+            self.assertEqual(find_check(res_ral, "Double-Blind Anonymization")["status"], "FAIL")
+            self.assertEqual(find_check(res_ral, "Table Rules (No Vertical Lines)")["status"], "WARN")
+
+            mdpi = td / "mdpi.tex"
+            mdpi.write_text(
+                "\\documentclass[machines]{mdpi}\n\\begin{document}\n\\begin{abstract}\n"
+                + ("word " * 215)
+                + "\n\\end{abstract}\n\\authorcontributions{X.}\n\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_mdpi = check_format.check_format(mdpi, venue="mdpi")
+            self.assertEqual(find_check(res_mdpi, "MDPI Abstract Hard Cap")["status"], "FAIL")
 
 
 if __name__ == "__main__":
