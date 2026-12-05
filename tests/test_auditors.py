@@ -918,6 +918,39 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             res_zh = audit_zh.audit(zh_casual, "ZH-Core")
             self.assertEqual(find_check(res_zh, "学术语域(防口水化)")["status"], "WARN")
 
+    def test_26_long_paper_density_avoids_false_ai_warn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            # 4,000-word EN paper with 4 legitimate section transitions (~1.0 per 1k words < 2.0 threshold) -> PASS
+            filler_body = " ".join(["Legged locomotion over compacted granular media requires bounded slip estimation."] * 360)
+            en_long = td / "en_long.md"
+            en_long.write_text(
+                "# Terrain-Aware Locomotion Control for Quadruped Robots on Snow\n\n"
+                "## Abstract\nWe formulate a convex MPC controller over 12 deg compacted snow at 200 Hz, cutting error by 24.5%.\n\n"
+                "Keywords: quadruped robot; snow mechanics; convex MPC; slip mitigation; state estimation\n\n"
+                f"## 1. Introduction\n{filler_body}\nMoreover, slip estimation stays bounded.\n"
+                f"## 2. Formulation\n{filler_body}\nFurthermore, constraint limits hold.\n"
+                f"## 3. Setup\n{filler_body}\nAdditionally, parameters freeze prior to testing.\n"
+                f"## 4. Results\nMoreover, holdout tracking error drops by 24.5% at 200 Hz on 12 deg runs (Fig. 1).\n"
+                "Fig. 1: Lateral velocity tracking error across rigid MPC and slip-aware MPC.\n"
+                "## 5. Conclusion\nBounded validation holds on simulated slopes and level snow.\n",
+                encoding="utf-8",
+            )
+            res_en = audit_en.audit(en_long, "EN-Robotics")
+            self.assertEqual(find_check(res_en, "AI Syntactic Tells")["status"], "PASS", msg=res_en)
+
+            # 3,000-char ZH thesis excerpt with 1 natural "综上所述" (<3 threshold) -> PASS
+            zh_filler = "四足机器人在压实雪坡运行时的足端垂向沉陷与切向滑移存在显著强耦合作用。" * 85
+            zh_long = td / "zh_long.md"
+            zh_long.write_text(
+                "# 四足机器人雪地接触建模与控制研究\n\n## 摘要\n仿真在 200 Hz 下将横向误差降低 24.5%。\n\n"
+                f"## 第 1 章 绪论\n{zh_filler}\n综上所述，雪地接触边界约束需与动力学联立求解。\n\n"
+                "## 参考文献\n[1] 作者. 文献[J]. 机器人, 2024.\n",
+                encoding="utf-8",
+            )
+            res_zh = audit_zh.audit(zh_long, "ZH-Thesis")
+            self.assertEqual(find_check(res_zh, "中文AI句式与空洞套话")["status"], "PASS", msg=res_zh)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

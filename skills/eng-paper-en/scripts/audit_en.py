@@ -72,10 +72,13 @@ AI_CLICHES_MILD = [
 
 
 def check_ai_syntactic_tells(raw: str) -> list[str]:
-    """Detect structural LLM writing patterns beyond individual buzzwords."""
+    """Detect structural LLM writing patterns scaled by document word length."""
     tells = []
+    n_words = max(len(re.findall(r"[A-Za-z]+", raw)), 1)
+    k_words = max(n_words / 1000.0, 0.25)
+
     trail = len(re.findall(r",\s*(?:thereby|thus|hence)\s+[a-z]{3,}ing\b", raw, re.I))
-    if trail >= 2:
+    if trail >= 2 and (n_words < 1500 or (trail / k_words) >= 1.2):
         tells.append(f"trailing ', thereby/thus + -ing' ({trail}x)")
     if re.search(
         r"\b(?:overall|in summary|in conclusion),?\s+(?:these|the)\s+(?:results|findings|experiments)\s+(?:clearly\s+)?(?:confirm|demonstrate|validate|verify|prove)\s+the\s+(?:effectiveness|efficacy|superiority|robustness)\b",
@@ -84,13 +87,14 @@ def check_ai_syntactic_tells(raw: str) -> list[str]:
     ):
         tells.append("hollow effectiveness/superiority wrap-up")
     openers = len(re.findall(r"(?:^|[.!?]\s+)(?:Moreover|Furthermore|Additionally|Notably|Importantly),", raw))
-    if openers >= 3:
-        tells.append(f"clustered transition openers ({openers}x)")
+    if openers >= 3 and (openers / k_words) >= 2.0:
+        tells.append(f"clustered transition openers ({openers}x / {n_words}w)")
     fc = len(re.findall(r"\bnot\s+(?:only|merely|just)\b[^.!?\n]{1,70}\bbut\s+(?:also|rather)\b", raw, re.I))
     if fc >= 2:
         tells.append(f"false-contrast cadence ({fc}x)")
-    if raw.count("—") >= 5:
-        tells.append(f"em-dash overuse ({raw.count('—')}x)")
+    em_dashes = raw.count("—")
+    if em_dashes >= 5 and (em_dashes / k_words) >= 2.5:
+        tells.append(f"em-dash overuse ({em_dashes}x / {n_words}w)")
     return tells
 
 

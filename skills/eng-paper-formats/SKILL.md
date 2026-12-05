@@ -16,6 +16,7 @@ Use this skill for publisher templates, front/back matter rules, citation styles
 | Elsevier (`elsarticle`), Copernicus, Springer (`sn-jnl`), MDPI | [Elsevier, Copernicus, Springer & MDPI guide](references/elsevier_copernicus_springer_mdpi.md) |
 | 中文核心/一级学报与工学硕博学位论文格式、GB/T 7714-2025、盲审 | [中文期刊与学位论文格式规范](references/zh_journal_and_thesis_format.md) |
 | Copernicus / Springer `sn-jnl` / MDPI 投稿骨架与中英文 R1 修回模板 | `templates/copernicus_skeleton.tex` · `templates/springer_sn_jnl_skeleton.tex` · `templates/mdpi_skeleton.tex` · `templates/rebuttal_en_template.md` · `templates/rebuttal_zh_template.md` |
+| IEEE RA-L (`ieeeconf`) 与 Elsevier (`elsarticle`) 英文骨架索引 | Stored in companion skill `eng-paper-en/templates/` (`ieee_ral_skeleton.tex`, `mechanics_elsarticle_skeleton.tex`, `scaffold_en.py`) |
 
 ## Pre-Submission Format & Anonymization Rules
 

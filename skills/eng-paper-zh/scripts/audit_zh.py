@@ -54,17 +54,26 @@ AI_CLICHES_ZH = [
     r"不是.{1,25}而是",
 ]
 
-AI_FILLER_ZH_PAT = re.compile(
-    r"(?:值得注意的是|需要指出的是|不难发现|由此可见|综上所述|总而言之|奠定了坚实基础|提供了强有力|赋能|抓手|至关重要|举足轻重|全方位|多维度|深度融合)"
+AI_FILLER_ZH_STRICT = re.compile(
+    r"(?:赋能|抓手|深度融合|全方位|多维度|奠定了坚实基础|提供了强有力|举足轻重)"
+)
+AI_FILLER_ZH_DENSE = re.compile(
+    r"(?:值得注意的是|需要指出的是|不难发现|由此可见|综上所述|总而言之|至关重要)"
 )
 
 
 def check_zh_ai_syntactic_tells(raw: str) -> list[str]:
-    """检测中文稿件中的 AI 骨架套路（虚词、空洞升华、正文重复首先/其次、机械对偶）。"""
+    """按文档字数密度检测中文稿件中的 AI 骨架套路，避免误伤长篇学位论文常规过渡。"""
     tells = []
-    fillers = sorted(set(AI_FILLER_ZH_PAT.findall(raw)))
-    if fillers:
-        tells.append("虚词套话: " + "、".join(fillers[:5]))
+    cjk_len = len(re.findall(r"[\u4e00-\u9fff]", raw))
+    strict_hits = sorted(set(AI_FILLER_ZH_STRICT.findall(raw)))
+    dense_hits = AI_FILLER_ZH_DENSE.findall(raw)
+    dense_excess = (len(dense_hits) >= 3) or (cjk_len < 2000 and len(dense_hits) >= 2)
+    flagged = list(strict_hits)
+    if dense_excess:
+        flagged.extend(sorted(set(dense_hits)))
+    if flagged:
+        tells.append("虚词套话: " + "、".join(dict.fromkeys(flagged))[:60])
     if re.search(r"充分(?:验证|证明|表明)了[^。！？\n]{1,18}(?:有效性|优越性)", raw):
         tells.append("段末空洞总结('充分验证了…有效性/优越性')")
     body_no_abs = re.sub(

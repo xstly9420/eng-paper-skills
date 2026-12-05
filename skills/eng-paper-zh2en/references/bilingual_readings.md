@@ -42,3 +42,27 @@ The bilingual Chinese-English journals indexed in `eng-paper-zh/references/paper
 | :--- | :--- |
 | `感谢审稿专家指出该问题，我们已在第 3.2 节补充了……` | `We thank the reviewer for raising this point. We have added ... in Section III-B and updated Table II accordingly.` |
 | `受限于低温实机条件，斜坡试验目前仅在仿真中开展，已在局限性中说明。` | `Because low-temperature field deployment remains constrained to level static trials, dynamic slope validation is bounded to simulation; we have made this scope explicit in Section V-C (Limitations).` |
+
+---
+
+## 4. Full-Paragraph ZH -> EN Reconstruction Walkthroughs
+
+Three representative full-paragraph reconstructions showing how Chinese topic-comment paragraphs unpack into natural, non-AI English without inflating scope or diluting engineering precision:
+
+### A. Method & I-P-O Modeling Paragraph
+- **Chinese Source**:
+  > 控制闭环以 200 Hz 频率运行：机体坐标系 $\{B\}$ 的原点固定于质心，传感器读取的关节角速度与惯性测量单元信号先经由自适应观测器估计足端滑移状态与等效法向沉陷深度；随后将该观测向量输入带摩擦锥与关节力矩极限约束的凸二次规划求解器，输出各支撑足的期望接触反力并经雅可比矩阵转置映射为关节参考力矩。
+- **Restructured English**:
+  > The control loop executes at 200 Hz with the body frame $\{B\}$ fixed at the center of mass. At each tick, an adaptive state observer fuses joint velocity measurements and IMU signals to estimate instantaneous foot slip and normal sinkage depth. Passing this state estimate to a convex quadratic program subject to friction-cone and torque limits yields desired ground reaction forces, which map to joint torque commands via Jacobian transpose.
+
+### B. Multi-Channel Results Paragraph
+- **Chinese Source**:
+  > 在 12° 压实雪坡留出验证工况下，引入滑移偏置补偿后，样机质心横向速度跟踪均方根误差由常规刚性接触模型的 0.24 m/s 降至 0.16 m/s（图 7a）。在同一试次的 $t = 2.4$ s 处出现瞬时俯仰角尖峰，与后足端滑移率突破 0.35 及驱动力矩达到上限同步发生（图 7b–c）。上述 5 次重复对比试验的均值与标准差汇总于表 2，其中所提方法的峰值漂移不超过 0.19 m/s。
+- **Restructured English**:
+  > On the 12 deg holdout compacted-snow slope, adding slip-bias compensation lowers center-of-mass lateral velocity RMSE from 0.24 m/s under rigid-contact MPC to 0.16 m/s (Fig. 7a). A transient pitch spike at $t = 2.4$ s in the same run coincides with rear-foot slip exceeding 0.35 while joint torques saturate at the actuator limit (Fig. 7b–c). Table II reports means and standard deviations across all five repeated runs, where peak lateral drift stays within 0.19 m/s.
+
+### C. Bounded Limitations & Scale Caveat Paragraph
+- **Chinese Source**:
+  > 需明确当前结果的验证边界：所用雪地压力—沉陷与剪切先验主要参考平板压陷及冷区文献参数，目前尚未用同一批次真实雪样开展球形足端独立标定；受低温密封条件限制，现阶段实机仅在硬地参考路面及水平雪面完成短暂静态站立测试，斜坡动态滑行数据来自物理仿真推演，机载关节估算力仅作为未标定参考信号使用。
+- **Restructured English**:
+  > Three validation boundaries govern the present findings. First, the snow pressure-sinkage and shear priors derive from plate-indentation literature rather than independent spherical-foot calibration on matched physical samples. Second, constrained by low-temperature sealing requirements, hardware testing covers only level hard-ground baselines and brief static stance on flat snow, leaving sloped dynamic traversal bounded to simulation. Third, onboard joint-current force readings serve strictly as uncalibrated internal reference signals rather than triaxial ground-truth measurements.
