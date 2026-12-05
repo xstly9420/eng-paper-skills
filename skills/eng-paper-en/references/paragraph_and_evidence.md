@@ -75,3 +75,11 @@ Keep the visual assignment explicit. The prior fit is a diagnostic, the comparis
 2. Check the basis of each result: one trace versus independent repeats, fitted versus held-out, simulation versus physical evidence, and endpoint versus percentage change.
 3. Walk through figures, tables and equations as a reader. Confirm each callout reaches the exact panel, row or labeled equation that carries the claim, and check that caption and text use the same terms and units.
 4. Return the requested scope. Identify only gaps that block interpretation or could change the conclusion. If values or visuals are missing, give an evidence-bounded draft and mark what is still needed.
+
+### Reporting a result that depends on the analysis window
+
+Name the primary window before reporting a fitted slope, peak, RMS or settling time. If startup, first contact or a damaged sensor channel was excluded, state what was excluded and why. If both analyses are available, use the full trace to locate the excluded interval, then report what changes when it is removed. Reserve a general rate-dependence claim for trends that survive the stated analysis choices or are explicitly limited to one regime.
+
+For example, given a synthetic penetration study whose steep low-speed feature disappears after excluding the initial seating interval, write: “The low-speed force peak is present in the full insertion record (Fig. 4a), but it is absent once the seating interval is removed (Fig. 4b). The estimates in Table II use the post-seating interval.” A seating artifact or a material transition may explain the difference. Resolving the cause requires an additional observation.
+
+For an image-derived field, put the coordinate frame, normalization scale and averaging direction in the caption. The text can then compare a region, a transition or a discrepancy. See the [material-test readings](paper_examples_extended.md#material-tests-image-derived-fields-and-regimes).

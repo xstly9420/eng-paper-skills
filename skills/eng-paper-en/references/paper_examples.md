@@ -1,5 +1,7 @@
 # Annotated English paper examples
 
+For contact identification, sensor-derived evidence, controller trade-offs, snow rate effects, and material-test diagrams, use the [further readings by writing problem](paper_examples_extended.md). Pick the section that matches the intended claim.
+
 These are task-selected readings, with a locator for each observation. Read the target passage and caption before adapting the rhetorical move. The arXiv versions below are cited as preprints. The examples are qualitative and have not been added to the historical corpus statistics. Transfer structure and evidence handling. Write fresh sentences using the current manuscript's data.
 
 | Primary source and passage read | What the authors do there | How to adapt it |

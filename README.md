@@ -6,12 +6,12 @@ English and Chinese Agent Skills for legged and wheeled-legged robots, dynamics 
 | --- | --- | --- |
 | Start here | [eng-paper-en](skills/eng-paper-en/SKILL.md) | [eng-paper-zh](skills/eng-paper-zh/SKILL.md) |
 | Paragraphs, language and figure interpretation | [Technical writing examples](skills/eng-paper-en/references/paragraph_and_evidence.md) | [段落、图文与证据实例](skills/eng-paper-zh/references/paragraph_and_evidence.md) |
-| Annotated papers with source and section or panel locators | [English paper readings](skills/eng-paper-en/references/paper_examples.md) | [中文论文阅读实例](skills/eng-paper-zh/references/paper_examples.md) |
+| Annotated papers with source and section or panel locators | [English paper readings](skills/eng-paper-en/references/paper_examples.md) · [Further readings](skills/eng-paper-en/references/paper_examples_extended.md) | [中文论文阅读实例](skills/eng-paper-zh/references/paper_examples.md) · [中文补读](skills/eng-paper-zh/references/paper_examples_extended.md) |
 | Draft and deliver | [LaTeX workflow and compilable example](skills/eng-paper-en/references/latex_workflow.md) | [图表、公式与排版](skills/eng-paper-zh/references/figures_tables_equations.md) |
 
 ## Evidence and venue
 
-The original benchmark indexes contain 295 English and 15 Chinese journal papers. Historical profiles also draw on 6 Chinese engineering theses, 27 arXiv source trees, and related abstract and full-text analysis. The annotated reading guides contain 42 qualitative cases (22 English and 20 Chinese, including thesis examples), with locators for the relevant paragraphs, figures, captions, or abstracts. Historical counts describe the original corpus. Use the [English venue profiles](skills/eng-paper-en/references/venue_profiles.md) and [中文体例基线](skills/eng-paper-zh/references/venue_profiles.md) as editorial defaults. Follow the target venue or school's current instructions for submission.
+The original benchmark indexes contain 295 English and 15 Chinese journal papers. Historical profiles also draw on 6 Chinese engineering theses, 27 arXiv source trees, and related abstract and full-text analysis. The annotated reading guides contain 72 qualitative cases (37 English and 35 Chinese, including thesis examples), with locators for the relevant paragraphs, figures, captions, or abstracts. Historical counts describe the original corpus. Use the [English venue profiles](skills/eng-paper-en/references/venue_profiles.md) and [中文体例基线](skills/eng-paper-zh/references/venue_profiles.md) as editorial defaults. Follow the target venue or school's current instructions for submission.
 
 The skills distinguish simulation from physical tests, calibration from held-out evaluation, and measured findings from inferred mechanisms. The audit scripts flag potential issues for review. Verify the underlying claims, assets, and references in the actual manuscript.
 
