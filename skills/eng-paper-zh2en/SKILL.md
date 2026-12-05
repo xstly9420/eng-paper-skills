@@ -24,7 +24,7 @@ For a paragraph, abstract, caption, or table translation, deliver the restructur
 2. **Preserve Every Number & Unit**: Every percentage, frequency (`Hz`), angle (`deg`), pressure (`kPa`/`MPa`), speed (`m/s`), and sample count (`n`) in the Chinese source must appear with identical values and SI units in the English translation.
 3. **Avoid False-Friend Mistranslations**: Do not translate dry-snow `压实率 / 密实度` as `saturation` (`saturation` denotes liquid water fraction), do not collapse `残余足印深` into `instantaneous sinkage`, and do not translate `留出验证组` as `brand-new blind test`.
 4. **Restructure Clauses, Keep Labels Exact**: Split dense 50–90-character Chinese stacked modifiers (`基于……的……在……下的……`) into clean Subject-Verb-Object clauses or `method + via/under/using` phrases, while keeping equation, figure, table, and `[1]`/`\cite{...}` keys synced 1-to-1.
-5. **Prevent AI Prose Inflation**: Never translate concise Chinese into bloated LLM English (`utilize`, `facilitate`, `effectively mitigates`, `, thereby ensuring...`, `Overall, this confirms the superiority...`); strip rhetorical padding using [Chinglish rewrites](references/chinglish_rewrites.md).
+5. **Prevent AI Padding & Casual Dilution**: Never translate concise Chinese into bloated LLM English (`utilize`, `facilitate`, `effectively mitigates`, `, thereby ensuring...`) or casual phrasing (`works well`, `a lot of`, `pretty fast`); match formal journal register using [Chinglish rewrites](references/chinglish_rewrites.md) and matched examples in `eng-paper-en`.
 
 ## Bilingual Verification Script
 

@@ -48,3 +48,5 @@ When translating concise Chinese technical prose into English, LLMs routinely in
 | `在 200 Hz 下实时求解` | `To ensure seamless operation, it leverages a tailored solver executing at 200 Hz.` | `The convex QP runs at 200 Hz.` |
 | `验证了模型的准确性` | `Overall, extensive results robustly confirm the effectiveness and superiority of the proposed model.` | `Holdout residuals remain within 0.14 m/s across all test slopes.` |
 | `不仅减小了超调，而且缩短了调节时间` | `This not only reduces overshoot, but also facilitates faster settling time.` | `The controller cuts overshoot by 18% and shortens settling time by 0.25 s (Table II).` |
+
+**Maintain Formal Academic Register**: Removing LLM inflation (`utilizes`, `thereby ensuring`) never means translating into casual prose (`works well`, `a lot of`, `pretty fast`, `gets better`). Calibrate formal verb selection directly against matched readings in `eng-paper-en/references/paper_examples.md` (`lowers`, `bounds`, `reduces from X to Y`, `coincides with`).

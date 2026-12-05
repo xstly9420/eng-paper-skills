@@ -61,3 +61,17 @@ Even when obvious clichés (`delve`, `groundbreaking`) are removed, LLM drafts s
   2. **Audit participle chains & transitions**: Keep `, thereby ...ing` to <=1 across the entire section and avoid back-to-back `Moreover`/`Furthermore`.
   3. **Verify subject ownership**: Confirm every sentence starts with a concrete physical object, estimator, specimen, or metric rather than `It is observed that` or `This confirms`.
   4. **Vary sentence length**: Mix short assertion sentences (10–14 words) with dense mechanistic derivations (20–30 words).
+
+---
+
+## 5. Preserve Scholarly Density: Avoid Colloquial Dilution
+
+Removing LLM padding never means slipping into casual blog prose (`works great`, `a lot of`, `pretty fast`, `gets better`). Top-journal engineering prose sits strictly in the formal middle register—terse, domain-precise, and quantitative, calibrated directly against the **102 annotated English paper readings** in [`paper_examples.md`](paper_examples.md) and [`paper_examples_extended.md`](paper_examples_extended.md).
+
+| Register | Typical Flaw | Engineering Academic Standard (IEEE / Elsevier) |
+| :--- | :--- | :--- |
+| **AI-Inflated** | *"We utilize a novel holistic framework, thereby seamlessly enhancing stability."* | *"We formulate a slip-aware convex MPC that lowers lateral RMSE by 34.2%."* |
+| **Watery / Casual (Reject)** | *"Our controller works pretty well on snow and gets a lot better tracking."* | *"On 12 deg holdout snow slopes, lateral velocity RMSE drops from 0.24 m/s to 0.16 m/s (Fig. 7a)."* |
+| **Vague Causal Guess** | *"Things go wrong near high speeds because the ground messes up the leg."* | *"Above 1.5 m/s, rear-foot slip ratios exceed 0.35 as tangential traction approaches the yield envelope (Fig. 7b)."* |
+
+**Transfer Rule**: When revising stiff LLM prose, study how matched papers in `paper_examples.md` state physical couplings cleanly without pompous verbs (`utilize`, `facilitate`) or casual conversation (`a lot`, `works well`, `pretty`, `basically`).

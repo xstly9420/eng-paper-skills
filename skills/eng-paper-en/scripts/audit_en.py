@@ -93,6 +93,17 @@ def check_ai_syntactic_tells(raw: str) -> list[str]:
         tells.append(f"em-dash overuse ({raw.count('—')}x)")
     return tells
 
+
+COLLOQUIAL_EN_PATTERNS = [
+    r"\ba lot of\b",
+    r"\bpretty (?:good|fast|well|small|large|much)\b",
+    r"\bworks (?:well|great|fine)\b",
+    r"\bgets? (?:better|worse)\b",
+    r"\bvery (?:good|nice|bad|big)\b",
+    r"\b(?:kind|sort) of\b",
+    r"\bbasically\b",
+]
+
 CODE_LEAK_PATTERNS = [
     r"\bbottom_hit\b",
     r"\bslip_flag\b",
@@ -713,6 +724,15 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
 
     ai_tells = check_ai_syntactic_tells(raw)
     add("AI Syntactic Tells", "WARN" if ai_tells else "PASS", len(ai_tells), "0 patterns", "; ".join(ai_tells))
+
+    colloq_hits = [m.group(0) for pat in COLLOQUIAL_EN_PATTERNS for m in re.finditer(pat, raw, re.I)]
+    add(
+        "Academic Register (Anti-Colloquial)",
+        "WARN" if colloq_hits else "PASS",
+        len(colloq_hits),
+        "0 casual phrases",
+        ", ".join(sorted(set(colloq_hits))[:6]) if colloq_hits else "Formal academic register maintained",
+    )
 
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]
     add("Code Enum / Slang Leak", "FAIL" if code_hits else "PASS", len(code_hits), "0", ", ".join(sorted(set(code_hits))[:8]))

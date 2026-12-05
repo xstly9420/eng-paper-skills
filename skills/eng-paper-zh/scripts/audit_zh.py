@@ -81,6 +81,20 @@ def check_zh_ai_syntactic_tells(raw: str) -> list[str]:
         tells.append(f"机械对偶('不仅…而且/一方面…另一方面' {couplets}处)")
     return tells
 
+
+COLLOQUIAL_ZH_PATTERNS = [
+    r"挺(?:好|稳|快|准)",
+    r"很不错",
+    r"效果(?:挺|很|非常)好",
+    r"特别(?:好|明显)",
+    r"搞(?:了|出|一个|得)",
+    r"弄(?:了|出|一个|得)",
+    r"跑(?:起来|下来)",
+    r"压下去",
+    r"说白了",
+    r"基本上",
+]
+
 CODE_LEAK_PATTERNS = [
     r"\bbottom_hit\b",
     r"\bslip_flag\b",
@@ -437,6 +451,15 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
 
     ai_tells = check_zh_ai_syntactic_tells(raw)
     add("中文AI句式与空洞套话", "WARN" if ai_tells else "PASS", len(ai_tells), "0 类骨架病", "；".join(ai_tells))
+
+    colloq_zh = [m.group(0) for pat in COLLOQUIAL_ZH_PATTERNS for m in re.finditer(pat, raw)]
+    add(
+        "学术语域(防口水化)",
+        "WARN" if colloq_zh else "PASS",
+        len(colloq_zh),
+        "0 处口语化",
+        "、".join(sorted(set(colloq_zh))[:6]) if colloq_zh else "保持工科书面学术语域",
+    )
 
     # 10. 代码枚举词残留
     code_hits = [m.group(0) for pat in CODE_LEAK_PATTERNS for m in re.finditer(pat, raw)]

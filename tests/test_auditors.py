@@ -896,6 +896,28 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             res_pair = audit_zh2en.audit_pair(zh_src, en_tr_ai)
             self.assertEqual(find_check(res_pair, "Chinglish Calques & Traps")["status"], "WARN")
 
+    def test_25_academic_register_rejects_colloquialisms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            en_casual = td / "en_casual.md"
+            en_casual.write_text(
+                "# Tracking Test on Snow\n\n## Abstract\n"
+                "Our controller works well on a lot of snow slopes and gets better tracking pretty fast.\n\n"
+                "## 4. Results\nTracking RMSE drops by 24.5%.\n",
+                encoding="utf-8",
+            )
+            res_en = audit_en.audit(en_casual, "EN-Robotics")
+            self.assertEqual(find_check(res_en, "Academic Register (Anti-Colloquial)")["status"], "WARN")
+
+            zh_casual = td / "zh_casual.md"
+            zh_casual.write_text(
+                "# 雪地防滑移控制研究\n\n## 摘要\n该控制器走得挺稳，晃动一下就压下去了，效果很好。\n\n"
+                "关键词：四足机器人；雪地力学；防滑控制；步态\n\n## 参考文献\n[1] 作者. 题名[J]. 机器人, 2024.\n",
+                encoding="utf-8",
+            )
+            res_zh = audit_zh.audit(zh_casual, "ZH-Core")
+            self.assertEqual(find_check(res_zh, "学术语域(防口水化)")["status"], "WARN")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
