@@ -66,7 +66,7 @@ Even when obvious clichés (`delve`, `groundbreaking`) are removed, LLM drafts s
 
 ## 5. Preserve Scholarly Density: Avoid Colloquial Dilution
 
-Removing LLM padding never means slipping into casual blog prose (`works great`, `a lot of`, `pretty fast`, `gets better`). Top-journal engineering prose sits strictly in the formal middle register—terse, domain-precise, and quantitative, calibrated directly against the **117 annotated English paper readings** in [`paper_examples.md`](paper_examples.md) and [`paper_examples_extended.md`](paper_examples_extended.md).
+Removing LLM padding never means slipping into casual blog prose (`works great`, `a lot of`, `pretty fast`, `gets better`). Top-journal engineering prose sits strictly in the formal middle register—terse, domain-precise, and quantitative, calibrated directly against the **131 annotated English paper readings** in [`paper_examples.md`](paper_examples.md) and [`paper_examples_extended.md`](paper_examples_extended.md).
 
 | Register | Typical Flaw | Engineering Academic Standard (IEEE / Elsevier) |
 | :--- | :--- | :--- |

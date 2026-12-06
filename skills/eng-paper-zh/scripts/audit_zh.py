@@ -402,7 +402,7 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
         slo, shi = cfg["abs_sents"]
         add("摘要句数", "PASS" if slo <= sents <= shi else "WARN", sents, f"{slo}-{shi} 句")
 
-        has_num = bool(re.search(r"\d+(\.\d+)?\s*(%|ms|Hz|mm|cm|m/s|°|N|kPa|MPa|RMSE|倍|量级)", abs_txt))
+        has_num = bool(re.search(r"\d+(\.\d+)?\s*(%|ms|Hz|kHz|mm|cm|μm|m/s|km/h|fps|°|℃|°C|N·m|Nm|N|kN|kPa|MPa|kg|rad/s|RMSE|倍|量级)", abs_txt, re.I))
         add("摘要量化指标", "PASS" if has_num else "WARN", has_num, "True", "建议写入至少 1 个具体量化数值")
 
         has_leak = bool(re.search(r"(\[\d+\]|［\d+］|图\s*\d+|表\s*\d+|Fig\.?\s*\d+)", abs_txt))

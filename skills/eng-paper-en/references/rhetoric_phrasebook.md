@@ -50,7 +50,7 @@ Empirically derived from **283 English abstracts**, **130 full-text engineering 
 - *Result paragraph opener (finding first, `(Fig. X)` at end)*:
   `"On holdout <slope/speed> runs, <Method> lowers lateral drift by \\SI{34.2}{\\percent} compared with <Baseline> (Fig.~\\ref{fig:drift})."`
 - *Table pointer (avoid cell-by-cell narration)*:
-  `"Table~\\ref{tab:summary} compiles aggregate means and dispersions across all six regimes; notably, <Controller A> bounds peak roll below \\SI{4.1}{\\degree}."`
+  `"Table~\\ref{tab:summary} compiles aggregate means and dispersions across all six regimes; <Controller A> bounds peak roll below \\SI{4.1}{\\degree}."`
 - *Cross-channel anomaly corroboration*:
   `"The transient torque spike at $t = \\SI{2.4}{\\second}$ coincides with swing-leg touchdown slip observed independently in foot-velocity residuals (Fig.~\\ref{fig:slip})."`
 

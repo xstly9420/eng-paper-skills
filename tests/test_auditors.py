@@ -1088,6 +1088,28 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertEqual(find_check(res_short, "Abstract Numeric Metric")["status"], "PASS", msg=res_short)
             self.assertEqual(find_check(res_short, "Mild Stylistic Filler")["status"], "WARN", msg=res_short)
 
+    def test_30_zh_abstract_extended_units_and_phrasebook_hygiene(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            zh_p = td / "zh_units.md"
+            zh_p.write_text(
+                "# 45 kg 四足机器人雪地接触控制研究\n\n## 摘要\n"
+                "在 -10 °C 雪面条件下，45 kg 样机膝关节峰值力矩控制在 18 N·m 以内。\n\n"
+                "关键词：四足机器人；雪地力学；力矩限制；接触控制\n\n"
+                "## 4 结果分析\n"
+                "样机质量 45 kg，-10 °C 试验中峰值力矩为 18 N·m。\n\n"
+                "## 参考文献\n[1] 作者. 文献[J]. 机械工程学报, 2024.\n",
+                encoding="utf-8",
+            )
+            res = audit_zh.audit(zh_p, "ZH-Core")
+            self.assertEqual(find_check(res, "摘要量化指标")["status"], "PASS", msg=res)
+
+        en_pb = (EN_SKILL / "references" / "rhetoric_phrasebook.md").read_text(encoding="utf-8")
+        self.assertNotIn("notably,", en_pb.lower())
+        zh_pb = (ZH_SKILL / "references" / "rhetoric_phrasebook.md").read_text(encoding="utf-8")
+        self.assertNotIn("有效提升了", zh_pb)
+        self.assertNotIn("而非", zh_pb)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

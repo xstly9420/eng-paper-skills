@@ -58,3 +58,21 @@ Standardized technical equivalents and mistranslation traps across legged locomo
 | 拟合组 / 辨识组 | `fitting set` / `parameter-identification trials` | Always pair cleanly with `frozen prior to holdout evaluation` |
 | 留出验证组 | `holdout validation set` / `unseen evaluation trials` | Avoid redundant phrasing like `brand-new unseen blind test` |
 | 未标定机载力估算信号 | `uncalibrated onboard force estimate` | Never upgrade in translation to `measured 3D ground-truth force` |
+
+---
+
+## 4. Q1/Q2 Control, Hardware & Terramechanics Extensions (Wave-1 & Tier-1)
+
+| Chinese Term | Preferred English Term | Avoid / Precision Note |
+| :--- | :--- | :--- |
+| 变刚度作动器（VSA） | `variable stiffness actuator (VSA)` | State physical stiffness modulation range (`k_min`–`k_max`) and modulation energy separately |
+| 硬件在环（HIL）台架 | `hardware-in-the-loop (HIL) testbed` | Keep HIL single-component reduction distinct from full-vehicle simulation projections |
+| 天棚—加速度驱动混合阻尼（SH-ADD） | `mixed Skyhook–Acceleration Driven Damping (SH-ADD)` | Specify switching frequency/velocity threshold rather than generic `hybrid skyhook` |
+| 线性分式变换（LFT） | `linear fractional transformation (LFT)` | Enumerate exact uncertain plant parameters (`sprung mass`, `stiffness`, `damping`, delay) |
+| 临界响应时滞 | `critical response time delay` | Pair theoretical critical bound with measured actuator latency (`ms`) |
+| 挂钩牵引力 | `drawbar pull` | Keep distinct from gross tractive effort (`牵引力 = drawbar pull + motion resistance`) |
+| 承压沉陷指数 | `pressure–sinkage exponent` | Distinguish plate-calibrated exponent `n` from wheel-load-modified exponent |
+| 轮毂电机吸振悬架（DVA） | `in-wheel-motor dynamic vibration absorber (DVA)` | Explicitly state unsprung-mass penalty and motor-torque ripple excitation |
+| 双屈服面本构模型 | `dual-yield-surface constitutive model` | Bound claims to tested stress path (e.g., conventional triaxial compression) |
+| 被动/主动模态重构 | `passive/active mode reconfiguration` | Separate geometry-triggered passive folding from differential-speed active switching |
+| 俯仰/横滚刚度分配 | `pitch/roll stiffness allocation` | State lateral load-transfer ratio or front/rear torque split explicitly |
