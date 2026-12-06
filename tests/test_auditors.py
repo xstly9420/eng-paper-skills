@@ -1110,6 +1110,59 @@ class TestEngPaperSkillsV4(unittest.TestCase):
         self.assertNotIn("有效提升了", zh_pb)
         self.assertNotIn("而非", zh_pb)
 
+    def test_31_latex_assembly_and_second_order_openers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+
+            # 1) EN LaTeX assembly leaks + second-order weak openers
+            bad_tex = td / "assembly_bad.tex"
+            bad_tex.write_text(
+                "\\documentclass[journal]{IEEEtran}\n"
+                "\\title{Compact Control of Wheeled Quadrupeds on Compacted Snow}\n"
+                "\\begin{document}\n\\maketitle\n"
+                "\\begin{abstract}\n"
+                "Viscoplastic slip control reduces lateral drift by 24.5\\% at 200 Hz across simulated 12 deg slopes.\n"
+                "\\end{abstract}\n"
+                "\\section{Results}\n"
+                "The preceding section introduced the setup and data in summary_metrics.csv with Diff. errors. "
+                "Herny et al. reported strong coupling. As seen in Fig. 6(d), drift falls by 24.5\\%, and drops by 12\\% and 18\\%, respectively, for pitch and roll, respectively.\n"
+                "Table 1 shows aggregate metrics.\n\n"
+                "We froze parameters. We evaluated slopes. We logged torque residuals.\n"
+                "\\begin{figure}[t]\\caption{Figure~\\ref{fig:1}. Tracking curve.}\\label{fig:1}\\end{figure}\n"
+                "\\section*{Declarations}\\textbf{\\textbf{Ethics:}} None.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_en = audit_en.audit(bad_tex, "EN-Robotics")
+            chk_asm = find_check(res_en, "LaTeX Assembly & Data-File Hygiene")
+            self.assertEqual(chk_asm["status"], "WARN", msg=res_en)
+            for needle in ["summary_metrics.csv", "Diff.", "duplicate Figure/Table prefix", "nested \\textbf", "hardcoded Fig./Table", "et al. missing"]:
+                self.assertIn(needle, chk_asm["note"], msg=chk_asm)
+
+            chk_weak = find_check(res_en, "Second-Order Weak Openers")
+            self.assertEqual(chk_weak["status"], "WARN", msg=res_en)
+            for needle in ["Table X shows", "metatext opener", "double 'respectively'", "3+ consecutive 'We"]:
+                self.assertIn(needle, chk_weak["note"], msg=chk_weak)
+
+            res_fmt = check_format.check_format(bad_tex, venue="ieee-tro")
+            self.assertEqual(find_check(res_fmt, "LaTeX Caption & Formatting Hygiene")["status"], "WARN", msg=res_fmt)
+
+            # 2) ZH weak table openers, metatext openers & data-file/Diff. leaks
+            bad_zh = td / "zh_weak2.md"
+            bad_zh.write_text(
+                "# 轮腿悬架控制优化研究\n\n## 摘要\n仿真将垂向加速度降低 24.5%。\n\n"
+                "关键词：轮腿机器人；主动悬架；控制；优化\n\n"
+                "## 4 结果分析\n"
+                "上一节给出权重设置，表 1 显示仿真均值与 Diff. 结果，原始导出见 metrics_v2.csv。\n\n"
+                "## 参考文献\n[1] 作者. 文献[J]. 机械工程学报, 2024.\n",
+                encoding="utf-8",
+            )
+            res_zh = audit_zh.audit(bad_zh, "ZH-Core")
+            chk_zh2 = find_check(res_zh, "二阶弱起句与文件名残留")
+            self.assertEqual(chk_zh2["status"], "WARN", msg=res_zh)
+            for needle in ["表号弱起句", "元话语弱起句", "metrics_v2.csv", "Diff."]:
+                self.assertIn(needle, chk_zh2["note"], msg=chk_zh2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

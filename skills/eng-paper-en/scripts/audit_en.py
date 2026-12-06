@@ -795,6 +795,69 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     fig_openers = len(re.findall(r"(?:^|\n)\s*(?:Fig\.|Figure)\s*\d+\s+(?:shows|illustrates|presents|depicts)\b", raw, re.I))
     add("Conclusion-First Opening", "WARN" if fig_openers else "PASS", fig_openers, "0", "State the physical conclusion first; place (Fig. X) at sentence end")
 
+    # Script-assembly, LaTeX cross-ref & raw-data filename hygiene
+    assembly_hits = []
+    txt_no_url = re.sub(r"https?://\S+|\\(?:url|href|bibliography|includegraphics)\{[^}]*\}", " ", raw)
+    txt_clean = strip_tex_comments(txt_no_url) if ext == ".tex" else txt_no_url
+    for m in re.finditer(r"\b[A-Za-z0-9_\-]+\.(?:csv|json|mat|py|npz)\b", txt_clean, re.I):
+        assembly_hits.append(f"file:{m.group(0)}")
+    for m in re.finditer(r"\bDiff\.", txt_clean):
+        assembly_hits.append("abbrev:Diff.")
+    if ext == ".tex":
+        body_tex = txt_clean.split(r"\begin{document}", 1)[-1]
+        body_tex = re.split(r"\\bibliography\{|\\begin\{thebibliography\}", body_tex, maxsplit=1)[0]
+        if re.search(r"\\caption\s*\{[^}]*\b(?:Figure|Fig\.|Table)\s*(?:~?\\ref\{[^}]+\}|\d+)\s*[\.:]", body_tex, re.I):
+            assembly_hits.append("duplicate Figure/Table prefix inside \\caption")
+        if re.search(r"\\textbf\s*\{\s*\\textbf\{", body_tex):
+            assembly_hits.append("nested \\textbf{\\textbf{...}}")
+        body_no_cap = re.sub(r"\\caption\s*\{[^}]*\}", " ", body_tex)
+        if re.search(r"\b(?:Fig\.|Figure|Table)\s+\d+(?:\([a-zA-Z0-9]+\))?", body_no_cap):
+            assembly_hits.append("hardcoded Fig./Table number (use \\ref/\\cref)")
+        if any(
+            re.search(r"\bet\s+al\.", s) and not re.search(r"(?:\\cite|\\citep|\\citet|\[\d+\]|\(\d{4}\))", s)
+            for s in re.split(r"(?<=[.!?])\s+|\n", body_no_cap)
+        ):
+            assembly_hits.append("et al. missing \\cite in sentence")
+    add(
+        "LaTeX Assembly & Data-File Hygiene",
+        "WARN" if assembly_hits else "PASS",
+        len(assembly_hits),
+        "0 leaks",
+        "; ".join(dict.fromkeys(assembly_hits))[:200] if assembly_hits else "No duplicate captions, hardcoded refs, or raw filenames",
+    )
+
+    # Second-order weak openers, metatext & repetitive phrasing
+    weak2_hits = []
+    prose_2 = re.split(r"(?:^|\n)#*\s*(?:References|REFERENCES)|\\bibliography\{|\\begin\{thebibliography\}", txt_clean, maxsplit=1)[0]
+    prose_2 = re.sub(r"\\begin\{(?:table|tabular|figure|equation|align)\*?\}[\s\S]*?\\end\{(?:table|tabular|figure|equation|align)\*?\}", " ", prose_2)
+    if re.search(r"(?:^|\n|[.!?]\s+)(?:Table|Tab\.)\s*(?:\d+|[IVX]+|~?\\ref\{[^}]+\})\s+(?:shows?|lists?|presents?|summarizes?|gives?)\b", prose_2):
+        weak2_hits.append("Table X shows/lists opener")
+    if re.search(r"(?:^|\n|[.!?]\s+)(?:The preceding (?:section|subsection|analysis)|Here,?\s+we\b|As mentioned above)", prose_2):
+        weak2_hits.append("metatext opener (The preceding/Here we)")
+    for sent in re.split(r"(?<=[.!?])\s+|\n", prose_2):
+        if len(re.findall(r"\brespectively\b", sent, re.I)) >= 2:
+            weak2_hits.append("double 'respectively' in one sentence")
+            break
+    for para in re.split(r"\n\s*\n", prose_2):
+        run = 0
+        for sent in re.split(r"(?<=[.!?])\s+", para.strip()):
+            if re.match(r"^We\s+[a-z]{2,}\b", sent):
+                run += 1
+                if run >= 3:
+                    weak2_hits.append("3+ consecutive 'We <verb>' sentences")
+                    break
+            else:
+                run = 0
+        if "3+ consecutive 'We <verb>' sentences" in weak2_hits:
+            break
+    add(
+        "Second-Order Weak Openers",
+        "WARN" if weak2_hits else "PASS",
+        len(weak2_hits),
+        "0 patterns",
+        "; ".join(dict.fromkeys(weak2_hits)) if weak2_hits else "Direct physical subjects and clean sentence variation",
+    )
+
     return {
         "file": str(path),
         "venue": venue,

@@ -513,6 +513,25 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
     fig_openers = len(re.findall(r"(?:^|\n)\s*图\s*\d+(?:[\.\-]\d+)?\s*(?:展示|显示|给出|描述)了", raw))
     add("结果段首句结论先行", "WARN" if fig_openers else "PASS", fig_openers, "0", "首句应先给物理结论，将（图 X）放句尾")
 
+    # 13. 二阶弱起句、表号主语与数据文件名/Diff.残留
+    weak2_zh = []
+    txt_no_url = re.sub(r"https?://\S+", " ", raw)
+    if re.search(r"(?:^|[。！？，；\n]\s*)表\s*\d+(?:[\.\-]\d+)?\s*(?:展示|显示|给出|汇总|列出|的差值均为)", txt_no_url):
+        weak2_zh.append("表号弱起句('表X显示/的差值均为')")
+    if re.search(r"(?:^|[。！？\n]\s*)(?:上一节|上一小节|这里我们|如上所述)", txt_no_url):
+        weak2_zh.append("元话语弱起句('上一节/这里我们/如上所述')")
+    for m in re.finditer(r"\b[A-Za-z0-9_\-]+\.(?:csv|json|mat|py|npz)\b", txt_no_url, re.I):
+        weak2_zh.append(f"数据文件名:{m.group(0)}")
+    if re.search(r"\bDiff\.", txt_no_url):
+        weak2_zh.append("非正式缩写:Diff.")
+    add(
+        "二阶弱起句与文件名残留",
+        "WARN" if weak2_zh else "PASS",
+        len(weak2_zh),
+        "0 处",
+        "；".join(dict.fromkeys(weak2_zh))[:120] if weak2_zh else "物理对象作主语，无表号弱起句或源码文件残留",
+    )
+
     return {
         "file": str(path),
         "venue": venue,

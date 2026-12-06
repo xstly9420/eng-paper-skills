@@ -24,6 +24,7 @@ Use this skill for publisher templates, front/back matter rules, citation styles
 2. **Enforce Booktabs Tables & Semantic SI Units**: Remove all vertical grid lines (`|`) inside `\begin{tabular}` specs; maintain consistent physical symbol-in-italic / unit-in-roman formatting (`\siunitx` or `t / s`).
 3. **Complete Publisher-Specific Matter Before Submission**: Verify `highlights` (`<= 85` chars/bullet), `CRediT`, competing interests, and data availability for Elsevier, or `<= 200`-word single-paragraph abstracts for MDPI.
 4. **Sanitize Double-Blind Drafts**: For anonymized peer review (`--blind`), strip author names, emails, affiliations, grant numbers, self-identifying URLs (personal GitHub repos), and unredacted acknowledgments.
+5. **Verify Exported PDF PPI, Package Sync & Citations**: Guard Word-to-PDF exports against default `200 PPI` image downsampling, verify journal upload folders match master `SHA256SUMS` after edits, and run `citation-audit` before final submission.
 
 ## Automated Format Pre-Flight Script
 

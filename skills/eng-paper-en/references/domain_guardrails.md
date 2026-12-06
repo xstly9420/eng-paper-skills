@@ -40,3 +40,18 @@ Whenever presenting a controller, estimator, dynamic model, or test rig, follow 
    - Passing kinematic closure checks, interface connectivity, or Newton-Euler vs. multibody residual checks verifies implementation correctness—not suspension ride quality or slip rejection. Performance claims require disturbance-rejection metrics against baselines.
 3. **Fixed State Ordering**:
    - Lock state vector ordering (e.g., $[x, \dot{x}, \theta, \dot{\theta}]^\top$) and positive directions at the start of Modeling so Jacobian signs and plots stay consistent.
+
+---
+
+## 4. Six-Question Pre-Submission Defense Checklist
+
+Audit the manuscript against these six reviewer traps distilled from real submission revisions before freezing a draft:
+
+| Reviewer Trap | Why Reviewers Challenge It | Mandatory Manuscript Fix |
+| :--- | :--- | :--- |
+| **1. Discrete pole near unit circle** (`\|z\| = 0.999788`) | Without sampling-period context, reviewers mistake slow integral decay for marginal stability. | Convert to continuous decay rate explicitly (e.g., $\operatorname{Re}(\lambda) \approx -0.21\text{ s}^{-1}$ at $\Delta t = 1\text{ ms}$, $\exp(-0.212 \times 10^{-3}) \approx 0.999788$). |
+| **2. Weight touching optimizer bound** (e.g., `-2.0`) | Appears like arbitrary clipping unless the physical trade-off is named. | State what was relaxed (e.g., heave RMS `0.27 -> 0.92 mm < 1 mm`), what improved (`14.5%` lower control effort, `15/15` pass), and what instability the bound prevents. |
+| **3. Band-limited excitation / single-bed variance** | Full-spectrum ISO road RMS or single DEM bed variance can contradict simplified runs. | Compute truncated-band elevation RMS (e.g., `~4.9 mm` on `[0.10, 2.00] m^-1`) or verify paired delta exceeds bed-to-bed scatter by >=1 order of magnitude. |
+| **4. Tiny sim deltas under real sensor noise** | Reporting `0.0029 m/s^2` or `0.027 N` as practical superiority invites noise-floor criticism. | Acknowledge the small absolute magnitude candidly and anchor engineering separation to dominant channels (e.g., `14%–21%` copper-loss proxy & pass-rate stability). |
+| **5. Cross-platform CPU timing comparison** | Mixing Windows vs. Ubuntu runtimes in one speedup column invalidates solver benchmarks. | Re-run all compared baselines and ablations on one locked OS/CPU/solver build before publishing speedup ratios. |
+| **6. Script-generated clutter & overloaded tables** | Automated builders leak `.csv` filenames, `Diff.` tags, duplicate `Figure 1. Figure 1.`, or subjective caption asides (`<<100%`). | Split accuracy vs. timing tables cleanly, strip `.csv`/`Diff.`/subjective parentheticals, and run `audit_en.py` + `check_format.py` after every build. |

@@ -86,6 +86,19 @@ def check_format(
         has_subcap = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bsubcaption\b", raw))
         add("Subfigure Package Clash", "FAIL" if (has_subfig_old and has_subcap) else "PASS", has_subfig_old and has_subcap, "False", "Never load subfigure and subcaption together")
 
+        cap_fmt_hits = []
+        if re.search(r"\\caption\s*\{[^}]*\b(?:Figure|Fig\.|Table)\s*(?:~?\\ref\{[^}]+\}|\d+)\s*[\.:]", raw, re.I):
+            cap_fmt_hits.append("duplicate Figure/Table prefix in \\caption")
+        if re.search(r"\\textbf\s*\{\s*\\textbf\{", raw):
+            cap_fmt_hits.append("nested \\textbf{\\textbf{...}}")
+        add(
+            "LaTeX Caption & Formatting Hygiene",
+            "WARN" if cap_fmt_hits else "PASS",
+            len(cap_fmt_hits),
+            "0 leaks",
+            "; ".join(cap_fmt_hits) if cap_fmt_hits else "Clean captions and non-nested bold styling",
+        )
+
     # Publisher-specific checks
     if venue in ("ieee-ral", "ieee-tro"):
         is_tex = ext == ".tex"
