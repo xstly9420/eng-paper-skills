@@ -1060,6 +1060,34 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             res_pair_ok = audit_zh2en.audit_pair(zh_src, en_tr_clean)
             self.assertEqual(find_check(res_pair_ok, "Defensive AI Hedging")["status"], "PASS", msg=res_pair_ok)
 
+    def test_29_mild_filler_density_and_abstract_units(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            # 1) Long 3,800-word draft with 1 stray 'leverage' + Abstract '45 kg' -> PASS on both
+            body = " ".join(["Quadruped motion on compacted snow demands bounded slip estimation."] * 420)
+            long_ok = td / "long_ok.md"
+            long_ok.write_text(
+                "# Terrain-Aware Control for a 45 kg Quadruped\n\n"
+                "## Abstract\nA 45 kg quadruped traverses 12 deg compacted snow while tracking yaw rates.\n\n"
+                f"## 1. Introduction\n{body}\nWe leverage static calibration tables.\n"
+                "## 4. Results\nTracking RMSE stays within 0.14 m/s across 12 deg trials.\n",
+                encoding="utf-8",
+            )
+            res_ok = audit_en.audit(long_ok, "EN-Robotics")
+            self.assertEqual(find_check(res_ok, "Abstract Numeric Metric")["status"], "PASS", msg=res_ok)
+            self.assertEqual(find_check(res_ok, "Mild Stylistic Filler")["status"], "PASS", msg=res_ok)
+
+            # 2) Short draft with 1 'utilize' -> still WARN
+            short_warn = td / "short_warn.md"
+            short_warn.write_text(
+                "# Compact Controller\n\n## Abstract\nWe utilize a 12\\% slip bound on snow.\n\n"
+                "## 4. Results\nTracking RMSE drops 12\\%.\n",
+                encoding="utf-8",
+            )
+            res_short = audit_en.audit(short_warn, "EN-Robotics")
+            self.assertEqual(find_check(res_short, "Abstract Numeric Metric")["status"], "PASS", msg=res_short)
+            self.assertEqual(find_check(res_short, "Mild Stylistic Filler")["status"], "WARN", msg=res_short)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

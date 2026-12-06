@@ -13,7 +13,7 @@ description: 撰写、润色和审查四足与轮腿机器人、控制与动力�
 | --- | --- |
 | 列提纲、写摘要、引言、方法或讨论 | [逐节写法](references/section_formulas.md)、[段落与证据写法](references/paragraph_and_evidence.md) |
 | 中文润色、重新分段、增强逻辑 | [段落与证据写法](references/paragraph_and_evidence.md)、[行文与术语](references/style_and_anti_ai.md) |
-| 解读示意图、波形、对比表或写图题 | [图表与公式](references/figures_tables_equations.md)、[段落与证据写法](references/paragraph_and_evidence.md) |
+| 解读示意图、波形、对比表或写图题 | [图表与公式](references/figures_tables_equations.md)（含图后四步展开范式）、[段落与证据写法](references/paragraph_and_evidence.md) |
 | 投稿前审查或逐条回复审稿人 | [外审自查与修回](references/reviewer_checklist.md)、[交付前复核](references/paragraph_and_evidence.md#交付前复核) |
 | 学习同类中文论文的表达方式 | [按领域分类的论文和图节](references/paper_examples.md)，对比同类写法与不同证据组织方式 |
 | 将中文论文/摘要结构化翻译为英文 | 调用配套技能 `eng-paper-zh2en`（句法拆解、术语避坑与中英数值一致性核查） |
@@ -29,10 +29,10 @@ description: 撰写、润色和审查四足与轮腿机器人、控制与动力�
 - 公式前说明要计算什么，以及坐标系和符号约定。公式后解释关键项的物理作用、量纲和适用条件。若方法文稿确实需要接口信息，给出频率、信号维度、方向或约束，并解释它们如何影响结论。
 - 拟合组与留出组、软件仿真与台架试验、估算量与物理真值均须在表述中注明。参考文献和实验数值以来源为准。缺失材料用 `[待补实测数据]` 或明确的待核项占位。
 - 中文正文、英文摘要、图题和正文引用应使用同一工况、指标和验证边界。术语可按 [修辞实例](references/rhetoric_phrasebook.md) 改写，避免逐句直译。
-- **彻底去 AI 感且保持顶刊语域（最高优先级）**：对照[行文与去 AI 手册](references/style_and_anti_ai.md)清除“值得注意的是/综上所述/赋能/显著提升（无数字）”等虚词，打散正文连续“首先…其次…最后…”与“不仅…而且…”机械对偶，删去段末空洞总结；同时严禁滑向“挺稳/效果很好/搞了/压下去”等口水话，语言质感直接对标[高水平论文精读实例](references/paper_examples.md)。
+- **彻底去 AI 感且保持顶刊语域（最高优先级）**：按[行文与去 AI 手册](references/style_and_anti_ai.md)的**四轮最小 Diff 修订协议**，清除空泛虚词、“需要说明的是/受随机干扰影响/有待进一步深入研究”等 **AI 防御性叠甲语句**、正文复读“首先…其次…最后…”与机械对偶，删去段末空洞总结；同时严禁滑向“挺稳/效果很好/搞了/压下去”等口水话，语言质感直接对标[高水平论文精读实例](references/paper_examples.md)。
 
 ## 建稿、导出与核对
 
 - 用技能目录内的 `scripts/scaffold_zh.py` 创建 Markdown 草稿和证据账本。用 `scripts/audit_zh.py` 检查 `.md` 或 `.docx`。两者均接受 `--venue ZH-Core` 或 `--venue ZH-Thesis`。Python 3.10 或更高版本。
-- `scripts/md_to_zh_docx.py` 提供基础排版草稿，支持三线表、上角标引用、简单上下标与页码。图片链接输出占位，复杂公式需另行转换。交付前在 Word 复核图片、公式、跨页表格和图文位置。
+- `scripts/md_to_zh_docx.py` 提供基础排版草稿，支持三线表、上角标引用、简单上下标、本地 PNG/JPEG 图片自适应嵌入（路径不存在时写占位）与页码；复杂矩阵公式需另行转换。交付前在 Word 复核图片、公式、跨页表格和图文位置。
 - 逐条处理证据、引用和占位问题。对字数、句式等编辑告警，结合刊物模板和实际段落功能判断。用 [标杆索引](references/benchmarks_zh.md) 查候选文献，用带原文定位的例子学习写法。

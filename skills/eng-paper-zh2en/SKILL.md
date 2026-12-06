@@ -24,7 +24,7 @@ For a paragraph, abstract, caption, or table translation, deliver the restructur
 2. **Preserve Every Number & Unit**: Every percentage, frequency (`Hz`), angle (`deg`), pressure (`kPa`/`MPa`), speed (`m/s`), and sample count (`n`) in the Chinese source must appear with identical values and SI units in the English translation.
 3. **Avoid False-Friend Mistranslations**: Do not translate dry-snow `压实率 / 密实度` as `saturation` (`saturation` denotes liquid water fraction), do not collapse `残余足印深` into `instantaneous sinkage`, and do not translate `留出验证组` as `brand-new blind test`.
 4. **Restructure Clauses, Keep Labels Exact**: Split dense 50–90-character Chinese stacked modifiers (`基于……的……在……下的……`) into clean Subject-Verb-Object clauses or `method + via/under/using` phrases, while keeping equation, figure, table, and `[1]`/`\cite{...}` keys synced 1-to-1.
-5. **Prevent AI Padding & Casual Dilution**: Never translate concise Chinese into bloated LLM English (`utilize`, `facilitate`, `effectively mitigates`, `, thereby ensuring...`) or casual phrasing (`works well`, `a lot of`, `pretty fast`); match formal journal register using [Chinglish rewrites](references/chinglish_rewrites.md) and matched examples in `eng-paper-en`.
+5. **Prevent AI Padding, Defensive Hedging & Casual Dilution**: Never translate concise Chinese into bloated LLM English (`utilize`, `facilitate`, `effectively mitigates`, `, thereby ensuring...`), defensive hedging (`It should be noted that`, `to some extent`, `may potentially`), or casual phrasing (`works well`, `a lot of`, `pretty fast`); match formal journal register using [Chinglish rewrites](references/chinglish_rewrites.md) and matched examples in `eng-paper-en`.
 
 ## Bilingual Verification Script
 

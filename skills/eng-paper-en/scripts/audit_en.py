@@ -647,7 +647,8 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
         slo, shi = cfg["abs_sents"]
         add("Abstract Sentences", "PASS" if slo <= sents <= shi else "WARN", sents, f"{slo}-{shi}")
 
-        has_num = bool(re.search(r"\d+(\.\d+)?\s*(%|ms|Hz|mm|cm|m/s|deg|°|N|kPa|MPa|RMSE|x)", abs_txt))
+        abs_norm = _expand_siunitx(abs_txt).replace(r"\%", "%")
+        has_num = bool(re.search(r"\d+(\.\d+)?\s*(%|ms|Hz|kHz|mm|cm|m/s|km/h|fps|deg|°|N·m|Nm|N|kN|kPa|MPa|kg|rad/s|RMSE|x)", abs_norm, re.I))
         add("Abstract Numeric Metric", "PASS" if has_num else "WARN", has_num, "True", "Include >=1 quantitative metric")
 
         has_leak = bool(re.search(r"(\[\d+\]|\[REF\]|\bFig\.?\s*\d+|\bFigure\s*\d+)", abs_txt))
@@ -750,7 +751,15 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     add("Hard AI Clichés", "FAIL" if hard_ai else "PASS", len(hard_ai), "0", ", ".join(sorted(set(hard_ai))[:8]))
 
     mild_ai = [m.group(0) for pat in AI_CLICHES_MILD for m in re.finditer(pat, raw, re.I)]
-    add("Mild Stylistic Filler", "WARN" if mild_ai else "PASS", len(mild_ai), "0", ", ".join(sorted(set(mild_ai))[:8]))
+    n_words_doc = max(len(re.findall(r"[A-Za-z]+", raw)), 1)
+    k_words_doc = max(n_words_doc / 1000.0, 0.25)
+    mild_warn = len(mild_ai) >= 3 or (n_words_doc < 1500 and len(mild_ai) >= 1) or ((len(mild_ai) / k_words_doc) >= 0.8)
+    mild_note = (
+        ", ".join(sorted(set(mild_ai))[:8])
+        if mild_warn
+        else (f"{len(mild_ai)} isolated hit(s) in {n_words_doc}w (below density threshold)" if mild_ai else "")
+    )
+    add("Mild Stylistic Filler", "WARN" if mild_warn else "PASS", len(mild_ai), "0 (<0.8/1k w)", mild_note)
 
     ai_tells = check_ai_syntactic_tells(raw)
     add("AI Syntactic Tells", "WARN" if ai_tells else "PASS", len(ai_tells), "0 patterns", "; ".join(ai_tells))

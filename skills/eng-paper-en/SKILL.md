@@ -13,7 +13,7 @@ Follow the requested task and the target venue's current author instructions. Ke
 | --- | --- |
 | Outline or draft a paper or a single section | [Section guide](references/section_formulas.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
 | Improve English, paragraph flow, or a Results/Discussion passage | [Paragraph and language guide](references/paragraph_and_evidence.md), [style guide](references/style_and_anti_ai.md) |
-| Explain a diagram, curve, table, or equation, or write its caption | [Figures, tables and equations](references/figures_tables_equations.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
+| Explain a diagram, curve, table, or equation, or write its caption | [Figures, tables and equations](references/figures_tables_equations.md) (4-step figure-to-prose walk), [paragraph and language guide](references/paragraph_and_evidence.md) |
 | Draft or revise English LaTeX, or choose a venue template | [LaTeX workflow](references/latex_workflow.md), [venue profiles](references/venue_profiles.md) (see also `eng-paper-formats` for multi-publisher & blind checks) |
 | Translate a Chinese draft or abstract into English | Route to companion skill `eng-paper-zh2en` for clause restructuring and bilingual parity checks |
 | Review a draft or write a point-by-point response | [Reviewer checklist and R1 protocol](references/reviewer_checklist.md), [second-pass review](references/paragraph_and_evidence.md#second-pass-review) |
@@ -29,7 +29,7 @@ For a section, caption, rewrite, or R1 reply, work directly on the supplied mate
 - In methods, give the physical role and signal path, then the assumptions, sign conventions, units, and equations that the reader needs. Tie new symbols to an observable quantity or controller interface.
 - Label fitted versus held-out conditions and simulation versus hardware. Distinguish numerical agreement, controller performance, and physical validation. Never invent metrics, citations, author declarations, or missing panels. Use `[DATA-PENDING]` or `[VERIFY]` for unresolved content in a draft.
 - In a LaTeX revision, preserve the project's class, package choices, labels and citation keys. If given plain evidence and asked to write LaTeX, supply source using semantic references, units, and valid notation. Check in the actual parent document when available.
-- **Zero AI Tone (Formal Journal Register)**: Strip LLM fillers (`utilize`, `facilitate`, `paramount`, `notably`, `leverage`), trailing `, thereby + V-ing` chains, hollow wrap-up claims (`Overall, these results confirm the effectiveness...`), and uniform sentence rhythm using [style_and_anti_ai.md](references/style_and_anti_ai.md)—while avoiding casual wording (`works well`, `a lot of`, `pretty`) by matching the academic tone of the [annotated paper readings](references/paper_examples.md).
+- **Zero AI Tone (Formal Journal Register)**: Strip LLM fillers (`utilize`, `facilitate`, `paramount`, `notably`, `leverage`), defensive AI hedging (`It should be noted that`, `due to unavoidable noise`, `may potentially`), trailing `, thereby + V-ing` chains, hollow wrap-ups, and uniform sentence rhythm using the 4-pass minimal-diff protocol in [style_and_anti_ai.md](references/style_and_anti_ai.md)—while avoiding casual wording (`works well`, `a lot of`, `pretty`) by matching [annotated paper readings](references/paper_examples.md).
 
 ## Scaffold and verify
 

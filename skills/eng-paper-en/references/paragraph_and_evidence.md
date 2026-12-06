@@ -83,3 +83,12 @@ Name the primary window before reporting a fitted slope, peak, RMS or settling t
 For example, given a synthetic penetration study whose steep low-speed feature disappears after excluding the initial seating interval, write: “The low-speed force peak is present in the full insertion record (Fig. 4a), but it is absent once the seating interval is removed (Fig. 4b). The estimates in Table II use the post-seating interval.” A seating artifact or a material transition may explain the difference. Resolving the cause requires an additional observation.
 
 For an image-derived field, put the coordinate frame, normalization scale and averaging direction in the caption. The text can then compare a region, a transition or a discrepancy. See the [material-test readings](paper_examples_extended.md#material-tests-image-derived-fields-and-regimes).
+
+### Synthesis from Q1/Q2 Journal Readings (2022–2025)
+
+Cross-reading the newly added Q1/Q2 articles (*Science Robotics*, *IEEE T-RO*, *IEEE/ASME TMECH*, *Vehicle System Dynamics*, *IEEE TVT*, *Cold Regions Sci. Technol.*, *IEEE RA-L*, *J. Terramechanics*) highlights four empirical conventions that sharpen both anti-AI restraint and evidence rigor:
+
+1. **Quantify physical bottlenecks upfront instead of vague challenge prose**: State depth reflectance failures (`snow`, `vegetation`, `water`), mud water/solid ratio (`0.35`, `12 cm` depth), or snowpack thickness limits (`>= 5x` max sinkage) directly in the opening setup or motivation.
+2. **Stage validation ladders without collapsing layers**: Separate bench component identification -> single-damper/single-wheel testbed or HIL (`~30%` reduction) -> full-vehicle simulation (`40%–45%` index gain) across distinct clauses so full-system projections never pose as hardware measurements.
+3. **Convert black-box / heuristic control gains into boundary rules**: Project learned policies onto analytical switching boundaries (e.g., Skyhook vs. ADD regions) or decompose sinkage into static, rolling, shear, and digging components with stated slip-ratio validity (`0–0.9`).
+4. **Report regime reversals and trade-offs alongside wins**: State actuator saturation, anchored-wheel overload oscillations at low slip, or reduced tuning burden explicitly rather than hiding behind defensive CYA hedging or generic effectiveness wrap-ups.
