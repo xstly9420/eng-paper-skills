@@ -363,6 +363,51 @@ def check_symbol_hygiene(raw: str) -> list[str]:
     return issues
 
 
+def check_zh_title_and_headings(raw: str, title: str) -> list[str]:
+    issues: list[str] = []
+    t = title.strip()
+    if t:
+        if re.match(r"^关于.*研究[。！]?$", t):
+            issues.append("题名弱起手('关于……研究')")
+        if re.search(r"(?:一种)?(?:新型|综合|高效|有效).*(?:方法|模型|系统|研究)", t):
+            issues.append("题名含虚词/套话(新型/综合/高效)")
+        if t.rstrip().endswith(("。", "！")):
+            issues.append("题名末尾含句号/感叹号")
+
+    headings: list[tuple[int, str]] = []
+    seen_ln: set[int] = set()
+    for idx, ln in enumerate(raw.splitlines()):
+        m_md = re.match(r"^\s*(#{2,4})\s+(.+?)\s*$", ln)
+        if m_md:
+            level = len(m_md.group(1))  # ## -> 2, ### -> 3, #### -> 4
+            h_txt = re.sub(r"\s+#+\s*$", "", m_md.group(2)).strip()
+            if h_txt:
+                headings.append((level, h_txt))
+                seen_ln.add(idx)
+            continue
+        m_sub = re.match(r"^\s*(\d+\.\d+(?:\.\d+)?)\s+([^\n]{1,45})$", ln)
+        if m_sub and idx not in seen_ln:
+            cand = m_sub.group(2).strip()
+            if re.search(r"[\u4e00-\u9fff]", cand) and not cand.startswith("|"):
+                level = 3 if m_sub.group(1).count(".") == 1 else 4
+                headings.append((level, f"{m_sub.group(1)} {cand}"))
+
+    bare_zh_re = re.compile(r"^(?:方法|模型|建模|实验|试验|仿真|结果|分析|讨论|总结|概述|实现)$")
+    for level, h_txt in headings:
+        if re.search(r"[。！？；：、]$", h_txt.rstrip()):
+            issues.append(f"标题末尾含标点({h_txt[:24]})")
+        clean_h = re.sub(
+            r"^(?:第\s*[0-9一二三四五六七八九十]+\s*章\s*|[0-9]+(?:\.[0-9]+)*[\s、.]*)",
+            "",
+            re.sub(r"[。！？；：、]$", "", h_txt.strip()),
+        ).strip()
+        if len(re.sub(r"\s+", "", clean_h)) > 22:
+            issues.append(f"标题过长(>22字:{clean_h[:18]})")
+        if level >= 3 and bare_zh_re.match(clean_h):
+            issues.append(f"空泛光杆小节名({h_txt[:24]})")
+    return issues
+
+
 def cjk_bigram_jaccard(a: str, b: str) -> float:
     ca = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", a)
     cb = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", b)
@@ -388,6 +433,9 @@ def audit(path: Path, venue: str = "ZH-Core") -> dict:
     add("题目字数", "PASS" if lo <= t_len <= hi else "WARN", t_len, f"{lo}-{hi} 字", title[:60])
     if ":" in title or "：" in title:
         add("题目冒号规范", "WARN", "含冒号", "无冒号", "中文期刊与学位论文极少使用冒号副标题")
+
+    th_issues = check_zh_title_and_headings(raw, title)
+    add("题名与各级标题规范", "WARN" if th_issues else "PASS", len(th_issues), "0", "；".join(th_issues[:5]))
 
     # 2. 摘要
     abs_txt = extract_abstract(raw)

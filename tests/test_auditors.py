@@ -1224,6 +1224,74 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertEqual(res_good["fail"], 0, msg=res_good)
             self.assertEqual(res_good["warn"], 0, msg=res_good)
 
+    def test_33_title_and_heading_quality_en_and_zh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+
+            en_good = td / "en_good.tex"
+            en_good.write_text(
+                "\\documentclass[journal]{IEEEtran}\n"
+                "\\title{Slip-Compensated Whole-Body MPC for Quadruped Locomotion on Compacted Snow}\n"
+                "\\begin{document}\n\\maketitle\n"
+                "\\begin{abstract}Legged locomotion suffers slip. We cut RMSE by 34.2% across 24 runs.\\end{abstract}\n"
+                "\\section{Introduction}\nSee [1].\n"
+                "\\section{System Modeling and Control}\n"
+                "\\subsection{Foot--Snow Viscoplastic Contact Law}\nText.\n"
+                "\\subsection{Convex QP Torque Allocation}\nText.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_en_ok = audit_en.audit(en_good, "EN-Robotics")
+            chk_en_ok = find_check(res_en_ok, "Title & Heading Quality")
+            self.assertEqual(chk_en_ok["status"], "PASS", msg=chk_en_ok)
+
+            en_bad = td / "en_bad.tex"
+            en_bad.write_text(
+                "\\documentclass[journal]{IEEEtran}\n"
+                "\\title{A Novel Study on Quadruped Walking.}\n"
+                "\\begin{document}\n\\maketitle\n"
+                "\\begin{abstract}We cut RMSE by 10%.\\end{abstract}\n"
+                "\\section{Methodology.}\n"
+                "\\subsection{Results}\nText.\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_en_bad = audit_en.audit(en_bad, "EN-Robotics")
+            chk_en_bad = find_check(res_en_bad, "Title & Heading Quality")
+            self.assertEqual(chk_en_bad["status"], "WARN", msg=chk_en_bad)
+            for needle in ["weak title opener", "title fluff", "title trailing period", "heading trailing period", "bare generic subsection"]:
+                self.assertIn(needle, chk_en_bad["note"], msg=chk_en_bad)
+
+            zh_good = td / "zh_good.md"
+            zh_good.write_text(
+                "# 考虑滑移补偿的四足机器人雪坡全身控制\n\n"
+                "## 摘要\n\n"
+                "针对四足机器人在压实雪坡上的横向滑移问题，将滑移偏置估计嵌入全身模型预测控制框架，在 12° 雪坡仿真中横向跟踪均方根误差降低 34.2%。\n\n"
+                "## 1 引言\n\n国内外学者开展了广泛研究[1-3]。\n\n"
+                "## 2 动力学建模与控制设计\n\n"
+                "### 2.1 球形足端沉陷与方向滑移本构\n\n正文。\n\n"
+                "### 2.2 摩擦锥约束凸优化分配\n\n正文。\n",
+                encoding="utf-8",
+            )
+            res_zh_ok = audit_zh.audit(zh_good, "ZH-Core")
+            chk_zh_ok = find_check(res_zh_ok, "题名与各级标题规范")
+            self.assertEqual(chk_zh_ok["status"], "PASS", msg=chk_zh_ok)
+
+            zh_bad = td / "zh_bad.md"
+            zh_bad.write_text(
+                "# 关于一种新型高效四足机器人控制的研究。\n\n"
+                "## 摘要\n\n"
+                "横向跟踪均方根误差降低 10%。\n\n"
+                "## 2 方法。\n\n"
+                "### 3.1 结果\n\n正文。\n",
+                encoding="utf-8",
+            )
+            res_zh_bad = audit_zh.audit(zh_bad, "ZH-Core")
+            chk_zh_bad = find_check(res_zh_bad, "题名与各级标题规范")
+            self.assertEqual(chk_zh_bad["status"], "WARN", msg=chk_zh_bad)
+            for needle in ["题名弱起手", "题名含虚词/套话", "题名末尾含句号/感叹号", "标题末尾含标点", "空泛光杆小节名"]:
+                self.assertIn(needle, chk_zh_bad["note"], msg=chk_zh_bad)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

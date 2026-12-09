@@ -11,7 +11,7 @@ Follow the requested task and the target venue's current author instructions. Ke
 
 | Request | Read first |
 | --- | --- |
-| Outline or draft a paper or a single section | [Section guide](references/section_formulas.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
+| Outline or draft a paper or a single section | [Section guide](references/section_formulas.md), [titles & headings guide](references/titles_and_headings.md), [paragraph and language guide](references/paragraph_and_evidence.md) |
 | Improve English, paragraph flow, or a Results/Discussion passage | [Paragraph and language guide](references/paragraph_and_evidence.md), [style guide](references/style_and_anti_ai.md) |
 | Explain a diagram, curve, table, or equation, or write its caption | [Figures, tables and equations](references/figures_tables_equations.md) (4-step figure-to-prose walk), [paragraph and language guide](references/paragraph_and_evidence.md) |
 | Choose figures, capture Abaqus/MuJoCo/hardware frames, or check PPI/layout | Route to companion skill `eng-paper-figures` (selection matrix, capture protocol, `check_figures.py`) |

@@ -613,6 +613,52 @@ def check_symbol_hygiene(raw: str, ext: str) -> list[str]:
     return issues
 
 
+def check_title_and_headings(raw: str, ext: str, title: str) -> list[str]:
+    issues: list[str] = []
+    t = title.strip()
+    if t:
+        if re.match(r"^(?:(?:a|an)\s+(?:[a-z-]+\s+){0,2})?(?:study|research|investigation|analysis)\s+(?:on|of)\b", t, re.I):
+            issues.append("weak title opener ('A Study/Research on')")
+        if re.search(r"\b(?:novel|comprehensive|effective)\b", t, re.I):
+            issues.append("title fluff (novel/comprehensive/effective)")
+        if t.rstrip().endswith("."):
+            issues.append("title trailing period")
+
+    headings: list[tuple[int, str]] = []
+    if ext == ".tex":
+        for m in re.finditer(r"\\(sub)*section\*?\s*(?:\[[^\]]*\])?\s*\{", raw):
+            subs = (m.group(1) or "")
+            level = 1 + m.group(0).count("sub")
+            content, _ = extract_balanced_braces(raw, m.end() - 1)
+            h_txt = strip_latex_noise(content)
+            if h_txt:
+                headings.append((level, h_txt))
+    else:
+        for ln in raw.splitlines():
+            m = re.match(r"^\s*(#{2,4})\s+(.+?)\s*$", ln)
+            if m:
+                level = len(m.group(1)) - 1  # ## -> 1, ### -> 2, #### -> 3
+                h_txt = re.sub(r"\s+#+\s*$", "", m.group(2)).strip()
+                if h_txt:
+                    headings.append((level, h_txt))
+
+    bare_sub_re = re.compile(
+        r"^(?:method|methods|methodology|result|results|analysis|experiment|experiments|"
+        r"simulation|simulations|discussion|model|modeling|evaluation|overview)$",
+        re.I,
+    )
+    for level, h_txt in headings:
+        if h_txt.rstrip().endswith("."):
+            issues.append(f"heading trailing period ({h_txt[:36]})")
+        clean_h = re.sub(r"^(?:[IVXLC]+\.|[A-Z]\.|\d+(?:\.\d+)*\.?|\(\d+\)|\d+\))\s+", "", h_txt.rstrip(".").strip())
+        words = clean_h.split()
+        if len(words) > 14:
+            issues.append(f"heading >14 words ({clean_h[:36]}...)")
+        if level >= 2 and bare_sub_re.match(clean_h):
+            issues.append(f"bare generic subsection ({h_txt[:36]})")
+    return issues
+
+
 def word_jaccard(a: str, b: str) -> float:
     ta = set(re.findall(r"[a-zA-Z]{4,}", a.lower()))
     tb = set(re.findall(r"[a-zA-Z]{4,}", b.lower()))
@@ -634,6 +680,9 @@ def audit(path: Path, venue: str, bib_path: Path | None = None) -> dict:
     t_len = len(title.split())
     lo, hi = cfg["title_range"]
     add("Title Length", "PASS" if lo <= t_len <= hi else "WARN", t_len, f"{lo}-{hi} words", title[:80])
+
+    th_issues = check_title_and_headings(raw, ext, title)
+    add("Title & Heading Quality", "WARN" if th_issues else "PASS", len(th_issues), "0", "; ".join(th_issues[:5]))
 
     abs_txt = extract_abstract(raw, ext)
     if not abs_txt:

@@ -11,7 +11,7 @@ description: 撰写、润色和审查四足与轮腿机器人、控制与动力�
 
 | 任务 | 优先查阅 |
 | --- | --- |
-| 列提纲、写摘要、引言、方法或讨论 | [逐节写法](references/section_formulas.md)、[段落与证据写法](references/paragraph_and_evidence.md) |
+| 列提纲、写摘要、引言、方法或讨论 | [逐节写法](references/section_formulas.md)、[题目与大小章节标题](references/titles_and_headings.md)、[段落与证据写法](references/paragraph_and_evidence.md) |
 | 中文润色、重新分段、增强逻辑 | [段落与证据写法](references/paragraph_and_evidence.md)、[行文与术语](references/style_and_anti_ai.md) |
 | 解读示意图、波形、对比表或写图题 | [图表与公式](references/figures_tables_equations.md)（含图后四步展开范式）、[段落与证据写法](references/paragraph_and_evidence.md) |
 | 选图决策、Abaqus/MuJoCo/实拍截图、插图排布与图文协同 | 调用配套技能 `eng-paper-figures`（选图矩阵、实截协议、`check_figures.py` PPI 校验） |

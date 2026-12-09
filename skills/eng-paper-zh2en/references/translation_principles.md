@@ -52,3 +52,14 @@ Chinese engineering abstracts pack problem, modeling assumption, method, and pla
 1. **Preserve Boundary Qualifiers**: Never drop words like `仅` (`only`), `限于` (`bounded to` / `restricted to`), `仿真` (`simulated`), `准静态` (`quasi-static`), `未标定` (`uncalibrated`), or `估算` (`estimated`).
 2. **Never Convert Correlated Signals into Causal Proof**: Keep `同步出现` (`coincides with` / `corresponds temporally to`) separate from proved physical causality unless controlled perturbation tests confirm causality.
 3. **Table & Caption Symmetry**: Ensure English bilingual captions cover the identical variable name, unit (`[m/s]`, `kPa`), sample count (`n`), and fitted/holdout group label as the Chinese caption.
+
+---
+
+## 5. Title & Heading Translation Parity
+
+1. **Strip ZH Framing Inflation (`基于……的研究`)**: Do not translate `基于……的方法研究` word-for-word as `Research on a Method Based on...` or `A Study on...`. Compress into a `10–14 word` English nominal title leading with the architecture, physical mechanism, or task (`Slip-Compensated MPC for Quadruped Locomotion on Compacted Snow`).
+2. **Respect Publisher Case & Colon Rules**:
+   - **IEEE venues**: Use Title Case; reserve colon subtitles (`Acronym: Subtitle`) primarily for named controllers or robot systems.
+   - **Elsevier / Copernicus venues**: Use Sentence Case and plain nominal titles without colons.
+3. **Parallel Noun-Phrase Headings**: Translate Chinese `2.1 ……建模` / `2.2 ……设计` / `2.3 ……验证` siblings into strictly parallel English noun phrases (`2.1 Foot–Snow Contact Modeling`, `2.2 Convex QP Torque Allocation`, `2.3 Holdout Slope Verification`), never mixing infinitives (`To Verify...`) or bare labels (`Method`, `Results`).
+   - Full EN/ZH title benchmarks & worked section trees: see [titles_and_headings.md](../../eng-paper-en/references/titles_and_headings.md) and [中文题名与大小标题指南](../../eng-paper-zh/references/titles_and_headings.md).

@@ -9,6 +9,7 @@ Grounded in **295 English domain-matched papers** (`EN-Robotics` n=237, `EN-Mech
 - **Title Formulas**:
   - `EN-Robotics` (median 10 words, 35.4% colon subtitles): `<Acronym>: <Method> for <Robot> on <Terrain>` or `<Task> via <Method>`.
   - `EN-Mechanics` (median 11 words, 84.5% no colon): `The influence of <Microstructure/Param> on <Property> of <Material>`.
+  - Full `n = 229` Q1/Q2 title benchmarks, venue section blueprints (IEEE / *Science Robotics* / Elsevier / Copernicus), subsection parallelism rules, and worked outline trees: see [titles_and_headings.md](titles_and_headings.md).
 - **Abstract 5-Move Flow** (`EN-Robotics` ~175.5 words / 8 sents; `EN-Mechanics` ~196.5 words / 8 sents):
   1. **Context**: Operational terrain or dynamic bottleneck (1–2 sents).
   2. **Gap**: Why rigid-contact or standard testing fails (1 sent).
