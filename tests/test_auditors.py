@@ -29,6 +29,7 @@ EN_SKILL = REPO_ROOT / "skills" / "eng-paper-en"
 ZH_SKILL = REPO_ROOT / "skills" / "eng-paper-zh"
 ZH2EN_SKILL = REPO_ROOT / "skills" / "eng-paper-zh2en"
 FORMATS_SKILL = REPO_ROOT / "skills" / "eng-paper-formats"
+FIGURES_SKILL = REPO_ROOT / "skills" / "eng-paper-figures"
 
 
 def load_module(name: str, path: Path):
@@ -43,6 +44,7 @@ audit_zh = load_module("audit_zh", ZH_SKILL / "scripts" / "audit_zh.py")
 md_to_docx = load_module("md_to_zh_docx", ZH_SKILL / "scripts" / "md_to_zh_docx.py")
 scaffold_en = load_module("scaffold_en", EN_SKILL / "scripts" / "scaffold_en.py")
 scaffold_zh = load_module("scaffold_zh", ZH_SKILL / "scripts" / "scaffold_zh.py")
+check_figures = load_module("check_figures", FIGURES_SKILL / "scripts" / "check_figures.py")
 audit_zh2en = load_module("audit_zh2en", ZH2EN_SKILL / "scripts" / "audit_zh2en.py")
 check_format = load_module("check_format", FORMATS_SKILL / "scripts" / "check_format.py")
 
@@ -235,6 +237,7 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             (ZH_SKILL, "eng-paper-zh"),
             (ZH2EN_SKILL, "eng-paper-zh2en"),
             (FORMATS_SKILL, "eng-paper-formats"),
+            (FIGURES_SKILL, "eng-paper-figures"),
         ]:
             skill_md = skill_dir / "SKILL.md"
             self.assertTrue(skill_md.exists(), msg=f"Missing {skill_md}")
@@ -1162,6 +1165,64 @@ class TestEngPaperSkillsV4(unittest.TestCase):
             self.assertEqual(chk_zh2["status"], "WARN", msg=res_zh)
             for needle in ["表号弱起句", "元话语弱起句", "metrics_v2.csv", "Diff."]:
                 self.assertIn(needle, chk_zh2["note"], msg=chk_zh2)
+
+    def test_32_figure_curation_and_check_figures(self):
+        import struct, zlib
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            fig_dir = td / "figures"
+            fig_dir.mkdir()
+
+            def make_png(path: Path, w: int, h: int):
+                def chunk(ct: bytes, d: bytes) -> bytes:
+                    c = ct + d
+                    return struct.pack(">I", len(d)) + c + struct.pack(">I", zlib.crc32(c) & 0xFFFFFFFF)
+                ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+                raw_rows = b"".join(b"\x00" + (b"\xff\xff\xff" * w) for _ in range(h))
+                path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw_rows)) + chunk(b"IEND", b""))
+
+            make_png(fig_dir / "hi_render.png", 1600, 1050)
+            make_png(fig_dir / "low_res.png", 500, 300)
+            (fig_dir / "plot_vec.pdf").write_bytes(b"%PDF-1.4\n1 0 obj<<>>endobj\n")
+
+            res_single = check_figures.check_target(fig_dir, column="single")
+            by_name_s = {x["file"]: x for x in res_single["images"]}
+            self.assertEqual(by_name_s["hi_render.png"]["status"], "PASS")
+            self.assertEqual(by_name_s["plot_vec.pdf"]["status"], "PASS")
+            self.assertEqual(by_name_s["low_res.png"]["status"], "FAIL")
+
+            res_double = check_figures.check_target(fig_dir, column="double")
+            by_name_d = {x["file"]: x for x in res_double["images"]}
+            self.assertEqual(by_name_d["hi_render.png"]["status"], "WARN")  # 223.5 PPI (200-299)
+
+            bad_tex = td / "fig_bad.tex"
+            bad_tex.write_text(
+                "\\documentclass[journal]{IEEEtran}\n\\begin{document}\n"
+                "We show results below.\n"
+                "\\begin{figure}[H]\\includegraphics{figures/hi_render.png}\\caption{Figure~\\ref{fig:1}. (a) First; (b) Second.}\\label{fig:1}\\end{figure}\n"
+                "\\begin{figure}[H]\\includegraphics{figures/missing_pic.png}\\caption{Short.}\\label{fig:2}\\end{figure}\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_tex = check_figures.check_target(bad_tex, column="single")
+            mc = {x["item"]: x for x in res_tex["manuscript_checks"]}
+            self.assertEqual(mc["Referenced Image Paths"]["status"], "FAIL")
+            self.assertEqual(mc["Float Placement ([H] Overuse)"]["status"], "WARN")
+            self.assertEqual(mc["Caption Duplicate Prefix"]["status"], "WARN")
+            self.assertEqual(mc["Self-Contained Captions (>=6w)"]["status"], "WARN")
+            self.assertEqual(mc["Subpanel-to-Prose Citation"]["status"], "WARN")
+
+            good_tex = td / "fig_good.tex"
+            good_tex.write_text(
+                "\\documentclass[journal]{IEEEtran}\n\\begin{document}\n"
+                "The peak pressure bulb expands (Fig.~\\ref{fig:ok}(a)) while the lateral berm stabilizes (Fig.~\\ref{fig:ok}(b)).\n"
+                "\\begin{figure}[t]\\includegraphics{figures/plot_vec.pdf}\\caption{Vertical cross-section (a) and 3D oblique surface view (b) under steady snow drag.}\\label{fig:ok}\\end{figure}\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            res_good = check_figures.check_target(good_tex, column="single")
+            self.assertEqual(res_good["fail"], 0, msg=res_good)
+            self.assertEqual(res_good["warn"], 0, msg=res_good)
 
 
 if __name__ == "__main__":

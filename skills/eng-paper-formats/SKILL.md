@@ -17,6 +17,7 @@ Use this skill for publisher templates, front/back matter rules, citation styles
 | 中文核心/一级学报与工学硕博学位论文格式、GB/T 7714-2025、盲审 | [中文期刊与学位论文格式规范](references/zh_journal_and_thesis_format.md) |
 | Copernicus / Springer `sn-jnl` / MDPI 投稿骨架与中英文 R1 修回模板 | [copernicus_skeleton.tex](templates/copernicus_skeleton.tex) · [springer_sn_jnl_skeleton.tex](templates/springer_sn_jnl_skeleton.tex) · [mdpi_skeleton.tex](templates/mdpi_skeleton.tex) · [rebuttal_en_template.md](templates/rebuttal_en_template.md) · [rebuttal_zh_template.md](templates/rebuttal_zh_template.md) |
 | IEEE RA-L (`ieeeconf`) 与 Elsevier (`elsarticle`) 英文骨架索引 | Stored in companion skill `eng-paper-en/templates/` (`ieee_ral_skeleton.tex`, `mechanics_elsarticle_skeleton.tex`, `scaffold_en.py`) |
+| 选图、Abaqus/MuJoCo/实物截图、LaTeX/Word 插图排布与图文配合 | Route to companion skill `eng-paper-figures` (`figure_selection_strategy.md`, `check_figures.py`) |
 
 ## Pre-Submission Format & Anonymization Rules
 
