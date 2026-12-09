@@ -34,7 +34,7 @@ A reviewer scanning only figures and captions must grasp: **what is shown + exac
 
 ---
 
-## 3. Verified Literature Visual Casebook (37 Q1/Q2 & Tier-1 Sources)
+## 3. Verified Literature Visual Casebook (57 Q1/Q2 & Tier-1 Sources)
 
 ### 3.1 Visualization Science Anchors (n = 2)
 
@@ -43,7 +43,7 @@ A reviewer scanning only figures and captions must grasp: **what is shown + exac
 | [Ten Simple Rules for Better Figures](https://doi.org/10.1371/journal.pcbi.1003833) (*PLOS Comput. Biol.*, 2014, CAS Q1) | Establishes the 10-rule framework: define the core message before plotting, adapt text size and layout to final column width, write standalone captions, strip chartjunk, and replace distant legend boxes with direct curve labels where feasible. | Decide the single claim first, strip redundant borders/grids, and inspect legibility at exact column print size. |
 | [The misuse of colour in science communication](https://doi.org/10.1038/s41467-020-19160-7) (*Nature Communications*, 2020, CAS Q1) | Proves mathematically why rainbow/`jet` colormaps create artificial visual boundaries through non-uniform lightness jumps and exclude color-vision-deficient readers; recommends perceptually uniform maps (`Viridis`, `Cividis`, `Batlow`). | Ban `jet`/rainbow in Abaqus CEL stress/PEEQ and MuJoCo `hfield` sinkage plots; adopt uniform sequential LUTs. |
 
-### 3.2 Legged & Wheel-Legged Robotics Visuals (n = 12)
+### 3.2 Legged & Wheel-Legged Robotics Visuals (n = 16)
 
 | Verified Source & Journal | Observed Visual / Panel Design Choice | Apply When Curating & Pairing Prose |
 | :--- | :--- | :--- |
@@ -59,8 +59,12 @@ A reviewer scanning only figures and captions must grasp: **what is shown + exac
 | [Flexibility and Granular Terrain Adaptability: LinkWheg](https://doi.org/10.1109/tmech.2025.3566586) (*IEEE/ASME TMECH*, 2025, CAS Q1) | Shows four-bar wheel-leg linkage kinematics (`40.9%` leg mass drop) alongside three-gait speed and drawbar-pull plots on sand slopes. | Pair kinematic linkage diagrams directly with slope speed vs. drawbar-pull multi-curve benchmarks. |
 | [Design and Control of TAWL—A Wheel-Legged Rover](https://doi.org/10.1109/tmech.2022.3176638) (*IEEE/ASME TMECH*, 2022, CAS Q1) | Separates structured indoor testbed shots (`>90%` attitude drop) cleanly from outdoor rough terrain runs (`< 1 deg` attitude bound) and failure tests. | Group indoor rig snapshots separately from outdoor field panels so environment contrast stays explicit. |
 | [Keep Rollin' – Wheeled Quadrupedal Whole-Body Control](https://arxiv.org/pdf/1809.03557#page=7) (Figs. 6–7) | Separates desired/optimized/measured trajectory plots cleanly from hardware maneuver photo sequences. | Use photos to verify physical completion and logged curves for mm/deg tracking residuals. |
+| [Learning-based legged locomotion: State of the art and future perspectives](https://doi.org/10.1177/02783649241312698) (*IJRR*, 2025, 44(8): 1396–1427, CAS Q1) | Pairs taxonomy/control-pipeline diagrams with sim-to-real deployment matrices and benchmark failure-recovery comparisons. | Use unified architecture-to-benchmark figure progressions when surveying or comparing learning vs. model-based controllers. |
+| [Not Only Rewards but Also Constraints: Applications on Legged Robot Locomotion](https://doi.org/10.1109/tro.2024.3400935) (*IEEE T-RO*, 2024, CAS Q1) | Plots explicit constraint-violation envelopes (torque, joint/slip bounds) alongside tracking/reward curves rather than hiding safety margins inside scalar returns. | Overlay hard physical limits as shaded or dashed bands on companion tracking subplots. |
+| [A Compact Variable Stiffness Actuator for Agile Legged Locomotion](https://doi.org/10.1109/tmech.2024.3425467) (*IEEE/ASME TMECH*, 2024, CAS Q1) | Links exploded actuator CAD cutaway, stiffness–deflection hysteresis loops, and agile hopping filmstrips synced to power/stiffness traces. | Connect mechanism geometry -> bench characterization -> dynamic locomotion filmstrip in a three-figure causal chain. |
+| [RAIWAY: A Large-Wheeled Bipedal Robot With Contact-Informed Blind Locomotion](https://doi.org/10.1109/lra.2026.3749518) (*IEEE RA-L*, 2026, CAS Q2) | Aligns discontinuous-terrain wheel-legged traversal filmstrips with estimated contact-state flags, pitch angle, and wheel-torque traces. | Pair wheel-legged step-crossing snapshots with synchronized contact-mode flags and pitch/torque channels. |
 
-### 3.3 Snow Mechanics, CEL / µCT & Deformable Terramechanics Visuals (n = 10)
+### 3.3 Snow Mechanics, CEL / µCT & Deformable Terramechanics Visuals (n = 13)
 
 | Verified Source & Journal | Observed Visual / Contour / Curve Strategy | Apply When Rendering & Captioning |
 | :--- | :--- | :--- |
@@ -74,8 +78,11 @@ A reviewer scanning only figures and captions must grasp: **what is shown + exac
 | [Cone Penetration in Snow Using X-Ray Tomography](https://www.frontiersin.org/journals/earth-science/articles/10.3389/feart.2020.00063/full) (Figs. 1 & 7) | Separates apparatus schematic from radial grain-displacement vector + density-change contour plots with normalized axes. | Normalize spatial coordinates (`r/R`, `z/R`) on contour/vector cuts and specify averaging symmetry in the caption. |
 | [Wheel-Terrain Contact Geometry Estimation Using Aside-Wheel Camera](https://doi.org/10.1109/lra.2023.3320614) (*IEEE RA-L*, 2023, CAS Q2) | Shows annotated fisheye camera wheel-rut segmentation frames (`>30 Hz`) directly beside time-synchronized sinkage (`~2%` error) and slip (`<0.7%`) curves. | Overlay detected contact entry/exit angles directly onto raw testbed photos next to estimation residual plots. |
 | [Push-pull locomotion: Increasing travel velocity via induced wheel slip](https://doi.org/10.1016/j.jterra.2023.08.005) (*J. Terramechanics*, 2023, CAS Q2) | Pairs anchored-vs.-driving rover wheel kinematic schematics with `10°–20°` slope speed/power trade-off plots (`8x` energy drop) marking low-slip oscillations. | Place gait phase kinematic sketch above regime-inversion plots highlighting threshold slip (`30%–40%`). |
+| [Review of modeling and validation techniques for tire-deformable soil interactions](https://doi.org/10.1016/j.jterra.2023.05.007) (*J. Terramechanics*, 2023, 109: 73–92, CAS Q2) | Organizes analytical (Bekker/Wong), FEM/CEL, and DEM curves directly against in-situ plate/wheel experimental envelopes. | Keep experimental validation bands visible behind every numerical terramechanics curve comparison. |
+| [Experimental investigation of factors affecting the characterisation of soil strength properties using a bevameter in-situ plate sinkage and shear test apparatus](https://doi.org/10.1016/j.jterra.2023.03.003) (*J. Terramechanics*, 2023, 109: 45–62, CAS Q2) | Pairs bevameter rig geometry with plate-diameter sinkage–pressure scatter and shear-ring dispersion bands. | Always display raw test scatter/dispersion alongside fitted sinkage-shear curves and mark plate/indenter diameter explicitly. |
+| [GNSS reflectometry from low-cost sensors for continuous in situ contemporaneous glacier mass balance and flux divergence](https://doi.org/10.1017/jog.2024.54) (*Journal of Glaciology*, 2024, CAS Q2) | Multi-panel time series decomposing total surface elevation change into climatic accumulation/ablation vs. dynamic compaction/flux with explicit uncertainty shading. | Decompose coupled surface-elevation or sinkage signals into separate physical sub-components with shaded uncertainty intervals. |
 
-### 3.4 Active Suspension & Vehicle Dynamics Visuals (n = 7)
+### 3.4 Active Suspension & Vehicle Dynamics Visuals (n = 12)
 
 | Verified Source & Journal | Observed Trade-Off, Frequency & Validation Layout | Apply When Plotting Suspension Data |
 | :--- | :--- | :--- |
@@ -86,8 +93,13 @@ A reviewer scanning only figures and captions must grasp: **what is shown + exac
 | [Modelling, HIL tests and numerical simulation of MR suspensions](https://doi.org/10.1080/00423114.2023.2239391) (*Vehicle System Dynamics*, 2023, CAS Q2) | Organizes validation visuals cleanly in three tiers: physical damper characterization -> quarter-car HIL (`~30%`) -> full flexible vehicle (`40%–45%`). | Tag every panel/legend clearly (`Bench`, `Quarter-Car HIL`, `Full-Vehicle Sim`) so evidence layers stay separated. |
 | [Robust High-Bandwidth Preview Control for Active Suspension](https://doi.org/10.1109/tie.2025.3616441) (*IEEE T-IE*, 2025, CAS Q1) | Pairs disturbance observer estimation error plots with preview bump/random responses and hardware solve-latency histograms (`< 1.1 ms`). | Include a solver-latency distribution panel alongside tracking plots when claiming real-time preview MPC. |
 | [Dual-Channel Uncertainty Estimation Residual-Augmented Preview MPC](https://doi.org/10.1109/tie.2026.3725373) (*IEEE T-IE*, 2026, CAS Q1) | Separates Quanser QV-ASS bench plots cleanly across three excitations (speed bump `77.41%`, sine `52.52%`, ISO Class-B `56.92%`) + uncertainty bounds. | Keep bump, harmonic PSD, and ISO random excitation in separate synchronized panels rather than lumping metrics. |
+| [Infinite horizon one-step MPC with linearised constraints for electrically interconnected suspension system](https://doi.org/10.1016/j.ymssp.2025.112521) (*Mech. Syst. Signal Process.*, 2025, 229: 112521, CAS Q1) | Pairs linearized-constraint feasible sets with bump-response traces and real-time solve-time benchmarks. | Visually pair MPC constraint-satisfaction regions with time-domain bump responses and solve-time bars. |
+| [Time-delay compensation control and stability analysis of vehicle semi-active suspension systems](https://doi.org/10.1016/j.ymssp.2025.112414) (*Mech. Syst. Signal Process.*, 2025, 228: 112414, CAS Q1) | Combines time-delay stability boundary maps with delayed vs. compensated semi-active skyhook responses. | Plot explicit delay-stability margins alongside time traces whenever claiming time-delay robustness. |
+| [Model-free finite-time saturated control for Active vehicle suspension systems with dead zones and external disturbances](https://doi.org/10.1016/j.ymssp.2025.112542) (*Mech. Syst. Signal Process.*, 2025, 229: 112542, CAS Q1) | Pairs actuator dead-zone/saturation input–output curves with finite-time convergence error envelopes. | Show actuator dead-zone/saturation nonlinearities explicitly before plotting closed-loop tracking convergence. |
+| [LMI-Based Robust Model Predictive Control Architecture for a Quarter Car With Series Active Variable Geometry Suspension](https://doi.org/10.1109/tcst.2025.3587910) (*IEEE T-CST*, 2025, CAS Q2) | Combines variable-geometry quarter-car kinematic schematic, LMI constraint/invariant-set boundaries, and comfort vs. road-holding curves. | Anchor quarter-car variable-geometry/wheel-legged suspension equations with a clean kinematic free-body diagram before LMI/MPC plots. |
+| [Asymptotic saturation magic formula model and time delay compensation control for a magnetorheological semi-active suspension](https://doi.org/10.1080/00423114.2025.2512037) (*Vehicle System Dynamics*, 2025, CAS Q2) | Pairs MR damper force–velocity hysteresis loop fits with hierarchical delay-compensated body bounce traces. | Validate actuator hysteresis/saturation fits in an isolated figure prior to closed-loop vehicle ride plots. |
 
-### 3.5 Chinese Tier-1 Engineering Journals (n = 6)
+### 3.5 Chinese Tier-1 Engineering Journals (n = 14)
 
 | 原文与核对期刊/定位 | 选图与图文协同特征 | 可直接迁移的制图与排版动作 |
 | :--- | :--- | :--- |
@@ -97,3 +109,11 @@ A reviewer scanning only figures and captions must grasp: **what is shown + exac
 | [高地隙喷雾机主动空气悬架减振控制与实验](https://nyjxxb.ijournals.cn/jcsamen/article/pdf/20180607)（《农业机械学报》，图 1–2 & 台架段） | 先以二自由度简图锁定簧载/簧下位移与路面输入，台架图同时呈现加速度与动行程极限以核对约束。 | 悬架结果图始终让主减振指标图与行程/作动力边界图成对出现。 |
 | [自然积雪与雪崩堆积体的剖面密度特征分析](https://www.sciengine.com/doi/10.3799/dqkx.2025.102)（《地球科学》，2025，图 4a–b） | 同张双子图中严格区分实测剖面密度点与积分推算上覆压力线，并在图题和正文交代数据来源。 | 实测点与模型积分推算线共用图表时，用不同线型/图例及正文句显式区分来源。 |
 | [超低温冻结黏土单轴抗压力学性质试验研究](https://www.cgejournal.com/cn/article/pdf/preview/10.11779/CJGE202110011.pdf#page=3)（《岩土工程学报》，图 2） | 按温度梯度横向排列试样破坏实拍照片，紧随其后给出弹塑性与脆性转折本构曲线。 | 按单一变量横排试验/仿真破坏截面，使宏观形态演化和曲线平台/拐点一一对应。 |
+| [基于深度强化学习的四足机器人跟随策略研究及系统实现](https://doi.org/10.3901/JME.2023.13.079)（《机械工程学报》，2023, 59(13): 79） | 将训练奖励收敛曲线、仿真与实机跟随连拍帧及位姿跟踪误差波形三联递进，清晰交代仿真到实物迁移表现。 | 强化学习与实物验证类中文论文按“训练收敛 → 实拍关键帧 → 误差时域曲线”三段串联。 |
+| [基于非线性弹簧模型的轮腿自平衡机器人跳跃算法研究](https://doi.org/10.3901/JME.2023.09.051)（《机械工程学报》，2023, 59(9): 51） | 先以轮腿等效非线性弹簧—质点简图锁定动力学变量，再以起跳—腾空—着地关键帧对齐质心高度与足端反力曲线。 | 轮腿跳跃/越障图须让相位关键帧与质心高度、反力峰值严格同轴对齐。 |
+| [基于塑形奖励的四足机器人运动速度跟踪控制](https://doi.org/10.7641/CTA.2025.40196)（《控制理论与应用》，2025/2026） | 将 Hopf 振荡器/PMTG 架构框图与多速度阶跃跟踪波形及足端轨迹对照图联动，直观呈现跟踪误差收敛。 | 速度跟踪类控制论文把阶跃目标线与实测曲线同图叠加，并在同窗口对照基线误差。 |
+| 整车主动悬架系统分布式滚动时域一致性估计（《控制理论与应用》，2023, 40(8): 1488–1496） | 整车拓扑通信框图与各角垂向状态估计误差收敛曲线成对排布，突出分布式一致性界。 | 观测器与状态估计图同时给出真值/估计值对比曲线及残差收敛界。 |
+| 基于路面识别的最优车辆半主动悬架控制算法研究（《振动与冲击》，2025, 44(15): 182–191） | 路面不平度辨识曲线紧接含轮胎离地、限位块撞击与减振器时滞的三种控制策略时域及多目标对比图。 | 含强非线性约束悬架结果图须在伴随子图中标出限位块与时滞边界。 |
+| 四轴商用车主动抗侧倾液压互联悬架系统研究（《振动与冲击》，2025, 44(22): 305–314） | 机电液执行机构原理图与分层控制框图前置，随后以侧倾角峰值和悬架动行程双通道波形同步验证抗侧翻性能。 | 分层控制论文将“上层力矩求解—下层执行器跟踪”双层框图与姿态角、动行程波形一一对应。 |
+| [考虑低温粒间吸力的饱和冻土UH模型](https://doi.org/10.7522/j.issn.1000-0240.2023.0082)（《冰川冻土》，2023, 45(3): 1063–1079） | 低温粒间吸力机理示意图与不同负温/围压下的三轴应力—应变试验散点+本构预测曲线叠加图配对。 | 本构模型验证图统一用离散符号表实测点、连续线表模型预测，按温度或围压单变量分组。 |
+| [液滴结冰研究中的光学测量方法](https://doi.org/10.6052/0459-1879-23-643)（《力学学报》，2025, 57(2): 316–334） | 高速光学光路原理图与时间分辨结冰相变原位拍摄序列（附统一空间标尺与时间戳）配对。 | 寒区与相变实验实拍序列统一标注空间比例尺、环境温度与精确时间戳。 |

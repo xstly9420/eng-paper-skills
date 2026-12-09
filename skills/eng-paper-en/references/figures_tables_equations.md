@@ -16,6 +16,7 @@ Empirical micro-craft rules derived from **295 English domain-matched papers** (
 - **Cross-Reference Discipline**:
   - Every figure and table with a caption must be cited at least once in body prose—and every `(Fig. X)` or `Table Y` callout must match a real caption.
   - State the figure's purpose when introducing it, then refer to the supporting sub-panels precisely (`Fig. 4b`).
+- **Selection, Capture & Layout Synergy**: For figure curation, Abaqus/MuJoCo/hardware capture, print-width PPI checks, and the 57-paper bilingual visual casebook, invoke `eng-paper-figures` ([SKILL.md](../../eng-paper-figures/SKILL.md)).
 
 ---
 

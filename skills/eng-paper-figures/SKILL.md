@@ -14,7 +14,7 @@ Use this skill whenever choosing which visuals belong in a manuscript, scripting
 | Choose figure archetypes, key frames, A/B pairs & visual budget (vs. table/supplement) | [Figure selection strategy](references/figure_selection_strategy.md) |
 | Script Abaqus CEL / MuJoCo offscreen captures or shoot hardware filmstrips | [Simulation & hardware capture protocol](references/simulation_and_hardware_capture.md) |
 | Choose single- vs. double-column floats, `subcaption`, DPI/PPI, fonts & Word export | [Layout & insertion standards](references/layout_and_insertion.md) |
-| Write self-contained captions, align panel order, & check 37 Q1/Q2 visual cases | [Figure-text synergy & 37 Q1/Q2 cases](references/figure_text_synergy_and_examples.md) |
+| Write self-contained captions, align panel order, & check 57 EN/ZH Q1/Q2 & Tier-1 visual cases | [Figure-text synergy & 57 EN/ZH visual cases](references/figure_text_synergy_and_examples.md) |
 
 ## Five Non-Negotiable Visual Rules
 

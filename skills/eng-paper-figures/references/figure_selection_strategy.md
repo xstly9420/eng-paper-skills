@@ -22,12 +22,14 @@ Empirical baseline across **27 real arXiv robotics/mechanics papers**: median **
    - Example: Left panel `(a)` shows wheel/spherical-foot geometry, `{W}/{B}/{C}` frames, permanent groove behind, height sample `delta` & frontal bulldozing `F_p` ahead; right panel `(b)` maps state inputs -> constitutive/observer block -> actuator torque outputs cleanly along a central axis.
 2. **Archetype B — Mesh, Boundary Conditions & Calibration Proof (`Fig. 2`–`Fig. 3`)**:
    - For FEA/CEL/DEM: show the initial unloaded mesh frame (`Frame 0`, highlighting local refinement zone e.g. `4 mm` Eulerian core) beside calibration vs. holdout curve fit.
+   - **Constitutive Scatter-vs.-Curve Discipline**: Plot raw experimental measurements as discrete markers (with dispersion/error bars) and constitutive/FEM/CEL predictions as continuous lines, keeping fitted vs. holdout splits visually distinct.
 3. **Archetype C — Subsurface Mechanics & Spatial Simulation Visuals (`Fig. 4`–`Fig. 5`)**:
    - Pair orthogonal views (`Y=0` longitudinal/vertical cross-section showing subsurface hardening pressure bulb `PEEQ`) with a 3D oblique surface view revealing lateral extruded berm and bow wave—filtering out empty ambient air cells (`EVF >= 0.50`).
 4. **Archetype D — Multi-Channel Quantitative Comparison & Trade-Off Plots (`Fig. 5`–`Fig. 8`)**:
    - Synchronized time-series sharing identical `t` axis (e.g., `(a)` pitch/roll or body acceleration vs. `(b)` foot slip/suspension rattle space vs. `(c)` torque saturation), Pareto/sweep trade-offs, or bar/box summaries (`n`, mean ± SD).
    - **Three-Stage Active Suspension Visual Progression** (from *Machines*, *IEEE TVT*, *VSD*, *IEEE T-IE* Q1/Q2 studies): `(1) Pareto trade-off front or 3D weight-scheduling surface with numbered markers` -> `(2) Frequency-domain PSD/Bode by excitation band` -> `(3) Synchronized time-domain bump response pairing comfort acceleration with rattle-space / dynamic tire-load limits` (plus real-time solver latency histogram when claiming preview MPC).
-   - See the **37-source Q1/Q2 visual casebook** in [figure_text_synergy_and_examples.md](figure_text_synergy_and_examples.md) for domain-specific examples.
+   - **Constraint-Envelope & Feasibility Overlays**: Whenever claiming constrained RL, RMPC, or anti-roll/delay-compensated suspension, overlay physical limits (torque saturation, bump-stop, tire lift-off, actuator dead-zone, or time-delay stability boundary) as shaded bands or dashed thresholds on companion subplots.
+   - See the **57-source bilingual visual casebook (43 EN Q1/Q2 + 14 ZH Tier-1)** in [figure_text_synergy_and_examples.md](figure_text_synergy_and_examples.md) for domain-specific examples.
 5. **Archetype E — Hardware Filmstrips, A/B Contact Ablations & Failure Cases (`Fig. 7`–`Fig. 10`)**:
    - Pair A/B failure-vs-recovery snapshots at the *exact same timestamp* (e.g., `capOFF` shin interpenetration & pitch collapse at `t = 1.50 s` vs. `capON` continuous shin-rut stabilization at `t = 1.50 s`) or a chronological horizontal filmstrip (`Δt` stamped) paired with logged tracking curves.
 
