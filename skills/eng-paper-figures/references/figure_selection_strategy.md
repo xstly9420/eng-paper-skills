@@ -26,6 +26,8 @@ Empirical baseline across **27 real arXiv robotics/mechanics papers**: median **
    - Pair orthogonal views (`Y=0` longitudinal/vertical cross-section showing subsurface hardening pressure bulb `PEEQ`) with a 3D oblique surface view revealing lateral extruded berm and bow wave—filtering out empty ambient air cells (`EVF >= 0.50`).
 4. **Archetype D — Multi-Channel Quantitative Comparison & Trade-Off Plots (`Fig. 5`–`Fig. 8`)**:
    - Synchronized time-series sharing identical `t` axis (e.g., `(a)` pitch/roll or body acceleration vs. `(b)` foot slip/suspension rattle space vs. `(c)` torque saturation), Pareto/sweep trade-offs, or bar/box summaries (`n`, mean ± SD).
+   - **Three-Stage Active Suspension Visual Progression** (from *Machines*, *IEEE TVT*, *VSD*, *IEEE T-IE* Q1/Q2 studies): `(1) Pareto trade-off front or 3D weight-scheduling surface with numbered markers` -> `(2) Frequency-domain PSD/Bode by excitation band` -> `(3) Synchronized time-domain bump response pairing comfort acceleration with rattle-space / dynamic tire-load limits` (plus real-time solver latency histogram when claiming preview MPC).
+   - See the **37-source Q1/Q2 visual casebook** in [figure_text_synergy_and_examples.md](figure_text_synergy_and_examples.md) for domain-specific examples.
 5. **Archetype E — Hardware Filmstrips, A/B Contact Ablations & Failure Cases (`Fig. 7`–`Fig. 10`)**:
    - Pair A/B failure-vs-recovery snapshots at the *exact same timestamp* (e.g., `capOFF` shin interpenetration & pitch collapse at `t = 1.50 s` vs. `capON` continuous shin-rut stabilization at `t = 1.50 s`) or a chronological horizontal filmstrip (`Δt` stamped) paired with logged tracking curves.
 

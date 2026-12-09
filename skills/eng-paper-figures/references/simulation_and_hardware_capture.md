@@ -18,7 +18,8 @@ Reproducible, journal-clean visual capture rules drawn from headless Abaqus 2026
    - *Surface wake frame*: Uncut 3D oblique top-down view showing lateral extruded berm, residual rut depth, and frontal bow wave.
 5. **Lock Colorbar Range & Placement Across All Compared Steps**:
    - Fix `contourLimits` across all related frames (`autoLimits=OFF`, e.g., `PEEQ ∈ [0, 1.500e4] Pa`) so identical colors mean identical stress/plastic strain across Stage 1 indentation and Stage 2 drag.
-   - Prefer perceptually uniform palettes (`Viridis`, `Cividis`, `Plasma` or clean scientific LUTs) over rainbow (`jet`), and position the colorbar to the right/outside geometry (`no occlusion`).
+   - Follow [Crameri et al. (2020, *Nature Communications*)](https://doi.org/10.1038/s41467-020-19160-7): strictly avoid rainbow/`jet` colormaps (non-uniform lightness jumps create false contour edges and fail grayscale/CVD legibility); use perceptually uniform LUTs (`Viridis`, `Cividis`, `Batlow`) and position the colorbar outside geometry (`no occlusion`).
+   - When pairing µCT / DEM / CEL micro-mechanics with macroscopic load curves, show representative cross-section density/porosity contours with normalized coordinates (`r/R`, `z/R`) or matched physical scale bars.
 
 ---
 
@@ -44,8 +45,9 @@ Reproducible, journal-clean visual capture rules drawn from headless Abaqus 2026
 2. **Time-Lapse Filmstrip Construction**:
    - *Discrete cropped strip* (preferred when footprints/terrain change over time): 4–6 equal-height horizontal frames read left-to-right; keep vertical alignment level on a single horizon line and label timestamps (`t = 0.0, 0.5, 1.0, 1.5 s`).
    - *Stroboscopic ghosted overlay* (best for single-gap jumps/stepping-stones against static background): composite fixed-`Δt` cutouts (`40–60%` opacity on early frames, `100%` on key landing/takeoff frames) plus plotted CoM trajectory line.
-3. **Zoomed Foot–Terrain Insets & Lens Rule**:
+3. **Zoomed Foot–Terrain Insets & Gait-Phase Alignment**:
    - Pair wide gait shot with a zoomed contact inset (`dashed box -> callout line`) showing spherical-foot sinkage, berm pileup, or wheel-lug shear—matching the aspect ratio and viewing direction of simulation renders whenever possible for side-by-side comparison.
+   - For multi-gait or obstacle sequences, place a slim synchronized gait-phase bar (`LF / RF / LH / RH` stance vs. swing) cleanly beneath the filmstrip or time-series traces so stance transitions stay unambiguous.
 
 ---
 
